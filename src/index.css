@@ -1,0 +1,106 @@
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/inter/latin-700.css';
+@import '@fontsource/inter/latin-800.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
+@import '@fontsource/jetbrains-mono/latin-600.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 240 10% 10%;
+    --card: 240 10% 98.5%;
+    --card-foreground: 240 10% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 10%;
+    --primary: 243 75% 57%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 6% 94%;
+    --secondary-foreground: 240 6% 15%;
+    --muted: 240 6% 95%;
+    --muted-foreground: 240 4% 40%;
+    --accent: 243 75% 96%;
+    --accent-foreground: 243 60% 35%;
+    --destructive: 358 70% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 30 80% 25%;
+    --success: 152 60% 34%;
+    --success-foreground: 0 0% 100%;
+    --border: 240 6% 89%;
+    --input: 240 6% 85%;
+    --ring: 243 75% 57%;
+    --radius: 0.6rem;
+    --canvas-bg: #eef0f5;
+    color-scheme: light;
+  }
+  .dark {
+    --background: 240 8% 8%;
+    --foreground: 240 6% 94%;
+    --card: 240 7% 10.5%;
+    --card-foreground: 240 6% 94%;
+    --popover: 240 7% 11%;
+    --popover-foreground: 240 6% 94%;
+    --primary: 243 80% 68%;
+    --primary-foreground: 240 30% 8%;
+    --secondary: 240 6% 16%;
+    --secondary-foreground: 240 6% 92%;
+    --muted: 240 6% 14%;
+    --muted-foreground: 240 5% 66%;
+    --accent: 243 30% 20%;
+    --accent-foreground: 243 90% 88%;
+    --destructive: 358 75% 62%;
+    --destructive-foreground: 240 30% 8%;
+    --warning: 38 92% 55%;
+    --warning-foreground: 40 95% 75%;
+    --success: 152 55% 50%;
+    --success-foreground: 240 30% 8%;
+    --border: 240 6% 18%;
+    --input: 240 6% 24%;
+    --ring: 243 80% 68%;
+    --canvas-bg: #14151b;
+    color-scheme: dark;
+  }
+  * {
+    @apply border-border;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+    overscroll-behavior: none;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-1 ring-offset-background;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.cm-editor {
+  height: 100%;
+  font-size: 13px;
+}
+.cm-editor .cm-scroller {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  line-height: 1.6;
+}
+.cm-editor.cm-focused {
+  outline: none;
+}

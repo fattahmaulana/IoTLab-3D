@@ -1,0 +1,236 @@
+import { create } from 'zustand';
+import { toast } from 'sonner';
+import { parseProject } from '@/features/simulation/schema';
+import { splitPinKey } from '@/features/simulation/pins';
+import type { PlacedComponent, Project, PropValue, WorldId } from '@/features/simulation/types';
+import { storage, uid } from '@/lib/utils';
+import { getPart } from './parts';
+import { cloneProject, templates } from './templates';
+import { autoWireColor } from './wireColor';
+
+export type Selection = { kind: 'comp' | 'wire'; id: string } | null;
+
+const SAVE_KEY = 'iotlab.project.v1';
+const HISTORY_LIMIT = 100;
+export const GRID = 0.5;
+export const snap = (v: number) => Math.round(v / GRID) * GRID;
+
+interface ProjectState {
+  project: Project;
+  past: Project[];
+  future: Project[];
+  selected: Selection;
+  wireStart: string | null;
+  dragging: boolean;
+  /** Snapshot sebelum aksi beruntun (geser, slider) agar jadi satu langkah undo. */
+  pending: { key: string; snap: Project } | null;
+  commit(fn: (p: Project) => Project, mergeKey?: string): void;
+  addComponent(type: string, x?: number, z?: number): string | null;
+  moveComponent(id: string, x: number, z: number): void;
+  setDragging(d: boolean): void;
+  rotate(id: string): void;
+  duplicate(id: string): void;
+  removeSelected(): void;
+  removeComponent(id: string): void;
+  clickPin(key: string): void;
+  cancelWire(): void;
+  removeWire(id: string): void;
+  setWireColor(id: string, color: string): void;
+  setProp(id: string, key: string, value: PropValue): void;
+  setCode(code: string): void;
+  setName(name: string): void;
+  setWorld(world: WorldId): void;
+  loadProject(p: Project): void;
+  select(s: Selection): void;
+  undo(): void;
+  redo(): void;
+}
+
+function initialProject(): Project {
+  return parseProject(storage.get<unknown>(SAVE_KEY, null)) ?? cloneProject(templates[0].project);
+}
+
+/** Cari tempat kosong di meja agar komponen baru tidak menumpuk. */
+function freeSpot(components: PlacedComponent[], w: number, d: number): [number, number] {
+  const taken = components.map((c) => {
+    const def = getPart(c.type);
+    const [sw, , sd] = def?.size ?? [2, 1, 2];
+    const swap = c.rot % 2 === 1;
+    return { x: c.x, z: c.z, w: (swap ? sd : sw) / 2 + 0.6, d: (swap ? sw : sd) / 2 + 0.6 };
+  });
+  for (let r = 0; r < 40; r++) {
+    for (let a = 0; a < Math.max(1, r * 6); a++) {
+      const ang = (a / Math.max(1, r * 6)) * Math.PI * 2;
+      const x = snap(Math.cos(ang) * r * 1.5 + 6);
+      const z = snap(Math.sin(ang) * r * 1.5 - 5);
+      if (Math.abs(x) > 36 || Math.abs(z) > 22) continue;
+      if (taken.every((t) => Math.abs(t.x - x) > t.w + w / 2 || Math.abs(t.z - z) > t.d + d / 2)) return [x, z];
+    }
+  }
+  return [6, -5];
+}
+
+export const useProjectStore = create<ProjectState>((set, get) => ({
+  project: initialProject(),
+  past: [],
+  future: [],
+  selected: null,
+  wireStart: null,
+  dragging: false,
+  pending: null,
+
+  commit(fn, mergeKey) {
+    const { project, past, pending } = get();
+    const next = fn(project);
+    if (next === project) return;
+    if (mergeKey && pending?.key === mergeKey) {
+      set({ project: next, future: [] });
+      return;
+    }
+    set({
+      project: next,
+      past: [...past.slice(-HISTORY_LIMIT + 1), project],
+      future: [],
+      pending: mergeKey ? { key: mergeKey, snap: project } : null,
+    });
+  },
+
+  addComponent(type, x, z) {
+    const def = getPart(type);
+    if (!def) return null;
+    const { project } = get();
+    if (type === 'arduino' && project.components.some((c) => c.type === 'arduino')) {
+      toast.info('Satu proyek cukup satu Arduino', { description: 'Program hanya berjalan di satu papan.' });
+      return null;
+    }
+    const [fx, fz] = x === undefined || z === undefined ? freeSpot(project.components, def.size[0], def.size[2]) : [snap(x), snap(z)];
+    const id = `${type.slice(0, 3)}${uid('')}`.slice(0, 14);
+    get().commit((p) => ({ ...p, components: [...p.components, { id, type, x: fx, z: fz, rot: 0, props: { ...def.defaultProps } }] }));
+    set({ selected: { kind: 'comp', id } });
+    return id;
+  },
+
+  moveComponent(id, x, z) {
+    get().commit(
+      (p) => ({ ...p, components: p.components.map((c) => (c.id === id ? { ...c, x: snap(x), z: snap(z) } : c)) }),
+      `move:${id}`,
+    );
+  },
+
+  setDragging(d) {
+    set({ dragging: d, ...(d ? {} : { pending: null }) });
+  },
+
+  rotate(id) {
+    get().commit((p) => ({ ...p, components: p.components.map((c) => (c.id === id ? { ...c, rot: (c.rot + 1) % 4 } : c)) }));
+  },
+
+  duplicate(id) {
+    const c = get().project.components.find((x) => x.id === id);
+    if (!c) return;
+    const nid = get().addComponent(c.type, c.x + 2, c.z + 2);
+    if (nid) get().commit((p) => ({ ...p, components: p.components.map((x) => (x.id === nid ? { ...x, rot: c.rot, props: { ...c.props } } : x)) }), `dup:${nid}`);
+  },
+
+  removeComponent(id) {
+    get().commit((p) => ({
+      ...p,
+      components: p.components.filter((c) => c.id !== id),
+      wires: p.wires.filter((w) => splitPinKey(w.from)[0] !== id && splitPinKey(w.to)[0] !== id),
+    }));
+    set({ selected: null });
+  },
+
+  removeSelected() {
+    const s = get().selected;
+    if (!s) return;
+    if (s.kind === 'comp') get().removeComponent(s.id);
+    else get().removeWire(s.id);
+  },
+
+  clickPin(key) {
+    const { wireStart, project } = get();
+    if (!wireStart) {
+      set({ wireStart: key, selected: null });
+      return;
+    }
+    if (wireStart === key) {
+      set({ wireStart: null });
+      return;
+    }
+    const exists = project.wires.some((w) => (w.from === wireStart && w.to === key) || (w.from === key && w.to === wireStart));
+    if (!exists) {
+      const id = uid('w');
+      get().commit((p) => ({ ...p, wires: [...p.wires, { id, from: wireStart, to: key, color: autoWireColor(p.components, wireStart, key, p.wires.length) }] }));
+      set({ selected: { kind: 'wire', id } });
+    }
+    set({ wireStart: null });
+  },
+
+  cancelWire() {
+    set({ wireStart: null });
+  },
+
+  removeWire(id) {
+    get().commit((p) => ({ ...p, wires: p.wires.filter((w) => w.id !== id) }));
+    set({ selected: null });
+  },
+
+  setWireColor(id, color) {
+    get().commit((p) => ({ ...p, wires: p.wires.map((w) => (w.id === id ? { ...w, color } : w)) }));
+  },
+
+  setProp(id, key, value) {
+    get().commit(
+      (p) => ({ ...p, components: p.components.map((c) => (c.id === id ? { ...c, props: { ...c.props, [key]: value } } : c)) }),
+      `prop:${id}:${key}`,
+    );
+  },
+
+  // Kode punya undo sendiri di editor, jadi tidak masuk riwayat rangkaian.
+  setCode(code) {
+    set((s) => ({ project: { ...s.project, code } }));
+  },
+
+  setName(name) {
+    set((s) => ({ project: { ...s.project, name: name.slice(0, 80) } }));
+  },
+
+  setWorld(world) {
+    set((s) => ({ project: { ...s.project, world } }));
+  },
+
+  loadProject(p) {
+    const { project, past } = get();
+    set({ project: cloneProject(p), past: [...past, project], future: [], selected: null, wireStart: null, pending: null });
+  },
+
+  select(selected) {
+    set({ selected, pending: null });
+  },
+
+  undo() {
+    const { past, project, future } = get();
+    if (!past.length) return;
+    set({ project: { ...past[past.length - 1], code: project.code }, past: past.slice(0, -1), future: [project, ...future], selected: null, pending: null });
+  },
+
+  redo() {
+    const { past, project, future } = get();
+    if (!future.length) return;
+    set({ project: { ...future[0], code: project.code }, past: [...past, project], future: future.slice(1), selected: null, pending: null });
+  },
+}));
+
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+let warned = false;
+useProjectStore.subscribe((s, prev) => {
+  if (s.project === prev.project) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    if (!storage.set(SAVE_KEY, useProjectStore.getState().project) && !warned) {
+      warned = true;
+      toast.warning('Proyek tidak bisa disimpan otomatis', { description: 'Penyimpanan browser penuh atau diblokir.' });
+    }
+  }, 400);
+});

@@ -1,0 +1,6 @@
+node_modules
+dist
+dist-single
+e2e/screenshots
+*.log
+e2e/last-run.log
