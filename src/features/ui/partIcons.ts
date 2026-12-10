@@ -1,4 +1,4 @@
-import { CircleDot, Disc3, Cog, Cpu, Gauge, Lightbulb, Radar, RotateCw, Sun, Volume2, Waves, type LucideIcon } from 'lucide-react';
+import { Car, CircleDot, Disc3, Grid3x3, Package, SunMoon, Cog, Cpu, Gauge, Lightbulb, Radar, RotateCw, Sun, Volume2, Waves, type LucideIcon } from 'lucide-react';
 
 export const PART_ICONS: Record<string, LucideIcon> = {
   esp32: Cpu,
@@ -12,4 +12,8 @@ export const PART_ICONS: Record<string, LucideIcon> = {
   ldr: Sun,
   l298n: Cog,
   stepper: Disc3,
+  breadboard: Grid3x3,
+  road: Car,
+  box: Package,
+  sun: SunMoon,
 };

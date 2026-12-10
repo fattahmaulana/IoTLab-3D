@@ -28,7 +28,7 @@ export function SerialPanel() {
           </div>
         ) : (
           lines.map((l, i) => (
-            <div key={i} className={cn('whitespace-pre-wrap break-words', l.kind === 'warn' && 'text-warning-foreground', l.kind === 'info' && 'text-muted-foreground')}>
+            <div key={i} data-no-translate={l.kind === 'info' || l.kind === 'warn' ? undefined : ''} className={cn('whitespace-pre-wrap break-words', l.kind === 'warn' && 'text-warning-foreground', l.kind === 'info' && 'text-muted-foreground')}>
               {l.text || ' '}
             </div>
           ))

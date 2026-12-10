@@ -66,10 +66,6 @@ async function run(page) {
   await page.waitForFunction(() => window.__IOTLAB__.sim.getState().runId > window.__runId0);
 }
 async function setSpeed(page, v) { await page.selectOption('#speed', String(v)); }
-async function openWorld(page) {
-  await page.click('[data-testid="tab-world"]');
-  await page.waitForSelector('[data-testid="world-canvas"] canvas', { timeout: 20000 });
-}
 /** Ambil sampel keadaan selama ms; kembalikan array state. */
 async function sample(page, ms, every = 100) {
   return page.evaluate(async ({ ms, every }) => {
@@ -118,71 +114,67 @@ await test('Template 2: Tombol menyalakan LED', async () => {
   await page.close();
 });
 
-await test('Template 3: Lampu lalu lintas (+ Dunia 3D)', async () => {
+await test('Template 3: Lampu lalu lintas + mobil di jalan', async () => {
   const page = await newPage();
   await loadTemplate(page, 'traffic');
   await setSpeed(page, 4);
   await run(page);
-  await openWorld(page);
-  const s = await sample(page, 3500, 80);
+  // Kuning hanya 250 ms pada 4x: ambil dua siklus penuh agar tidak terlewat saat mesin lambat.
+  const s = await sample(page, 8000, 50);
   for (const id of ['ledM', 'ledK', 'ledH']) assert(s.some((x) => x[id].on), `${id} tidak pernah menyala`);
   assert(s.every((x) => ['ledM', 'ledK', 'ledH'].filter((id) => x[id].on).length <= 1), 'lebih dari satu lampu menyala bersamaan');
-  const readout = await page.textContent('[data-testid="world-readout"]');
-  assert(/Lampu:/.test(readout), 'readout dunia lalu lintas kosong');
-  await page.screenshot({ path: `${SHOTS}/t3-traffic-world.png` });
+  await page.screenshot({ path: `${SHOTS}/t3-traffic-road.png` });
   await page.close();
 });
 
-await test('Template 4: Palang pintu otomatis end-to-end (rangkaian, kode, servo, lampu, mobil, sensor)', async () => {
+await test('Template 4: Palang pintu otomatis end-to-end (breadboard, kode, servo, lampu, mobil, sensor)', async () => {
   const page = await newPage();
   await loadTemplate(page, 'gate');
   await setSpeed(page, 2);
   await run(page);
-  await openWorld(page);
+  await page.waitForTimeout(400);
   const closed = await states(page);
-  assert(closed.sv1.angle === 0 && closed.ledM.on && !closed.ledH.on, 'awal: palang harus tertutup & lampu merah');
-  // Mobil otomatis mendekat → sensor terisi → palang terbuka.
-  await page.waitForFunction(() => window.__IOTLAB__.sim.getState().result.states.sv1.angle === 90, null, { timeout: 25000 });
+  assert(closed.sv1.angle === 0 && closed.ledM.on && !closed.ledH.on, 'awal: palang harus tertutup & lampu merah (LED lewat breadboard)');
+  // Mobil di jalan datang → sensor membaca mobil → palang terbuka.
+  await page.waitForFunction(() => window.__IOTLAB__.sim.getState().result.states.sv1.angle === 90, null, { timeout: 45000 });
   const open = await states(page);
   assert(open.ledH.on && !open.ledM.on, 'saat terbuka lampu hijau harus menyala');
   const d = await page.evaluate(() => window.__IOTLAB__.sim.getState().inputsView.us1?.distance);
-  assert(d !== undefined && d < 30, `jarak sensor dari dunia tidak terisi (${d})`);
+  assert(d !== undefined && d < 30, `jarak sensor dari mobil tidak terisi (${d})`);
   await page.waitForTimeout(900);
   await page.screenshot({ path: `${SHOTS}/t4-gate-open.png` });
   // Mobil lewat → palang menutup lagi.
-  await page.waitForFunction(() => window.__IOTLAB__.sim.getState().result.states.sv1.angle === 0, null, { timeout: 25000 });
+  await page.waitForFunction(() => window.__IOTLAB__.sim.getState().result.states.sv1.angle === 0, null, { timeout: 45000 });
   await page.close();
 });
 
-await test('Template 5: Mobil robot penghindar (+ Dunia 3D)', async () => {
+await test('Template 5: Robot penghindar + kotak penghalang bergerak', async () => {
   const page = await newPage();
   await loadTemplate(page, 'robot');
   await setSpeed(page, 2);
   await run(page);
-  await openWorld(page);
   const s = await sample(page, 20000, 100);
   assert(s.some((x) => x.drv.a > 0 && x.drv.b > 0), 'robot tidak pernah maju');
-  assert(s.some((x) => x.drv.a < 0 || x.drv.b < 0), 'robot tidak pernah menghindar (mundur/belok)');
-  await page.click('button[aria-label="Ganti kamera"]');
-  await page.click('button[aria-label="Ganti kamera"]');
-  await page.waitForTimeout(1200);
-  await page.screenshot({ path: `${SHOTS}/t5-robot-world.png` });
+  assert(s.some((x) => x.drv.a < 0 || x.drv.b < 0), 'robot tidak pernah menghindar (mundur/belok) saat kotak lewat');
+  await page.screenshot({ path: `${SHOTS}/t5-robot-box.png` });
   await page.close();
 });
 
-await test('Template 6: Lampu pintar otomatis (+ Rumah pintar)', async () => {
+await test('Template 6: Lampu pintar + siang & malam', async () => {
   const page = await newPage();
   await loadTemplate(page, 'smartlamp');
   await run(page);
-  await openWorld(page);
-  await page.evaluate(() => window.__IOTLAB__.world.getState().set({ night: 0 }));
-  await page.waitForFunction(() => window.__IOTLAB__.sim.getState().result.states.led1.brightness < 0.1, null, { timeout: 10000 })
+  // Matahari mulai di siang hari (cahaya 100%) → LDR terang → lampu redup.
+  await page.waitForFunction(() => window.__IOTLAB__.sim.getState().result.states.led1.brightness < 0.1, null, { timeout: 15000 })
     .catch(() => { throw new Error('siang: lampu harus redup/mati'); });
-  await page.evaluate(() => window.__IOTLAB__.world.getState().set({ night: 95 }));
+  // Hentikan waktu, lalu paksa gelap: lampu harus terang.
+  await page.evaluate(() => { window.__IOTLAB__.project.getState().setProp('sun1', 'paused', 'ya'); });
+  await page.waitForTimeout(500);
+  await page.evaluate(() => window.__IOTLAB__.sim.getState().setInput('ldr1', { light: 3 }));
   await page.waitForFunction(() => window.__IOTLAB__.sim.getState().result.states.led1.brightness > 0.8, null, { timeout: 10000 })
     .catch(() => { throw new Error('malam: lampu harus terang'); });
   await page.waitForTimeout(800);
-  await page.screenshot({ path: `${SHOTS}/t6-smarthome-night.png` });
+  await page.screenshot({ path: `${SHOTS}/t6-smartlamp-night.png` });
   await page.close();
 });
 

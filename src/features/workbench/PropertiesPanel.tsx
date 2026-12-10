@@ -53,7 +53,7 @@ function Control({ c, comp, def }: { c: PropControl; comp: PlacedComponent; def:
         <span className="font-mono tabular-nums text-muted-foreground">{shown}{c.unit ? ` ${c.unit}` : ''}</span>
       </div>
       <Slider id={id} value={[shown]} min={c.min} max={c.max} step={c.step} disabled={override !== undefined} onValueChange={([v]) => setProp(comp.id, c.key, v)} thumbLabel={c.label} />
-      {override !== undefined && <p className="text-[11px] text-muted-foreground">Dikendalikan oleh Dunia 3D.</p>}
+      {override !== undefined && <p className="text-[11px] text-muted-foreground">Dikendalikan oleh properti skenario (mobil, kotak, atau matahari).</p>}
     </div>
   );
 }

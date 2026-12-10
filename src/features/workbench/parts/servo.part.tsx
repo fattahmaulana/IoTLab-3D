@@ -30,7 +30,11 @@ function Cable({ z, m }: { z: number; m: THREE.Material }) {
   return <mesh geometry={geo} material={m} castShadow />;
 }
 
-function Model({ state }: ModelProps) {
+const stripeA = new THREE.MeshStandardMaterial({ color: '#e5484d', roughness: 0.45 });
+const stripeB = new THREE.MeshStandardMaterial({ color: '#f5f5f5', roughness: 0.45 });
+const BOOM = 5.5;
+
+function Model({ state, props }: ModelProps) {
   const horn = useRef<THREE.Group>(null);
   const sector = useMemo(() => arcGeo.clone(), []);
   const label = useRef<HTMLSpanElement>(null);
@@ -56,6 +60,10 @@ function Model({ state }: ModelProps) {
         <Box p={[0, 0, -0.85]} s={[0.36, 0.12, 1.7]} m={M.white} />
         <Cyl p={[0, 0, -1.7]} r={0.18} h={0.12} m={M.white} />
         {[0.5, 0.9, 1.3].map((d) => <Cyl key={d} p={[0, 0.062, -d]} r={0.05} h={0.01} m={M.darkPlastic} />)}
+        {/* Palang parkir merah-putih di sisi belakang tanduk: tertutup (0°) menjauh dari kabel servo */}
+        {props.arm === 'palang' && Array.from({ length: 6 }, (_, i) => (
+          <Box key={i} p={[0, 0.2, 0.3 + (i + 0.5) * (BOOM / 6)]} s={[0.3, 0.22, BOOM / 6]} m={i % 2 ? stripeB : stripeA} round={i === 5 ? 0.3 : 0} />
+        ))}
       </group>
       {state.ok === true && (
         <group position={[-0.55, 2.72, 0]}>
@@ -89,7 +97,8 @@ const servo: PartDef = {
     { id: 'SIG', label: 'Sinyal (oranye)', role: 'digital', desc: 'Kabel oranye: ke pin yang dipakai servo.attach(pin).', pos: [CONN_X, 0.15, 0.254] },
   ],
   size: [4.2, 3, 3.6],
-  defaultProps: {},
+  defaultProps: { arm: 'tanduk' },
+  controls: [{ key: 'arm', label: 'Lengan', kind: 'select', options: [{ value: 'tanduk', label: 'Tanduk bawaan' }, { value: 'palang', label: 'Palang parkir' }] }],
   evaluate: (c) => {
     const sig = c.net('SIG');
     const signal = sig?.servo ?? null;

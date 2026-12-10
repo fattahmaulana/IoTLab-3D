@@ -46,6 +46,7 @@ const resistor: PartDef = {
   category: 'passive',
   description: 'Penghambat arus. Melindungi LED agar tidak terbakar. Pita warna menunjukkan nilainya.',
   keywords: ['hambatan', 'ohm', 'pull-down', 'pull-up'],
+  plugs: true,
   pins: [
     { id: '1', label: 'Kaki 1', role: 'passive', desc: 'Resistor tidak punya arah, kaki mana saja boleh.', pos: [-0.9, 0.12, 0] },
     { id: '2', label: 'Kaki 2', role: 'passive', desc: 'Resistor tidak punya arah, kaki mana saja boleh.', pos: [0.9, 0.12, 0] },

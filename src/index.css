@@ -10,59 +10,60 @@
 @tailwind utilities;
 
 @layer base {
+  /* Hitam-putih modern: netral murni tanpa warna krem; satu-satunya aksen = kuning sinyal untuk sorotan. */
   :root {
-    --background: 38 45% 94%;
-    --foreground: 222 35% 16%;
-    --card: 40 55% 97%;
-    --card-foreground: 222 35% 16%;
-    --popover: 40 55% 98%;
-    --popover-foreground: 222 35% 16%;
-    --primary: 22 88% 40%;
+    --background: 0 0% 96%;
+    --foreground: 0 0% 7%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 7%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 7%;
+    --primary: 0 0% 7%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 36 32% 89%;
-    --secondary-foreground: 222 30% 18%;
-    --muted: 36 30% 90%;
-    --muted-foreground: 30 12% 36%;
-    --accent: 30 90% 91%;
-    --accent-foreground: 22 80% 28%;
+    --secondary: 0 0% 93%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 94%;
+    --muted-foreground: 0 0% 40%;
+    --accent: 0 0% 92%;
+    --accent-foreground: 0 0% 7%;
     --destructive: 358 70% 48%;
     --destructive-foreground: 0 0% 100%;
     --warning: 38 92% 50%;
     --warning-foreground: 30 80% 25%;
     --success: 152 60% 34%;
     --success-foreground: 0 0% 100%;
-    --border: 34 26% 83%;
-    --input: 34 22% 76%;
-    --ring: 22 88% 40%;
+    --border: 0 0% 88%;
+    --input: 0 0% 82%;
+    --ring: 0 0% 7%;
     --radius: 0.6rem;
-    --canvas-bg: #f3ece0;
+    --canvas-bg: #fafafa;
     color-scheme: light;
   }
   .dark {
-    --background: 220 10% 3%;
-    --foreground: 40 10% 93%;
-    --card: 220 9% 6.5%;
-    --card-foreground: 40 10% 93%;
-    --popover: 220 9% 8%;
-    --popover-foreground: 40 10% 93%;
-    --primary: 38 100% 57%;
-    --primary-foreground: 30 60% 6%;
-    --secondary: 220 7% 12%;
-    --secondary-foreground: 40 8% 90%;
-    --muted: 220 7% 10%;
-    --muted-foreground: 220 6% 60%;
-    --accent: 38 40% 12%;
-    --accent-foreground: 40 95% 70%;
+    --background: 0 0% 2%;
+    --foreground: 0 0% 95%;
+    --card: 0 0% 5.5%;
+    --card-foreground: 0 0% 95%;
+    --popover: 0 0% 7%;
+    --popover-foreground: 0 0% 95%;
+    --primary: 0 0% 96%;
+    --primary-foreground: 0 0% 6%;
+    --secondary: 0 0% 11%;
+    --secondary-foreground: 0 0% 92%;
+    --muted: 0 0% 9%;
+    --muted-foreground: 0 0% 60%;
+    --accent: 0 0% 13%;
+    --accent-foreground: 0 0% 96%;
     --destructive: 358 75% 62%;
-    --destructive-foreground: 240 30% 8%;
+    --destructive-foreground: 0 0% 6%;
     --warning: 38 92% 55%;
     --warning-foreground: 40 95% 75%;
     --success: 152 55% 50%;
-    --success-foreground: 240 30% 8%;
-    --border: 220 7% 13%;
-    --input: 220 7% 18%;
-    --ring: 38 100% 57%;
-    --canvas-bg: #0b0c0f;
+    --success-foreground: 0 0% 6%;
+    --border: 0 0% 13%;
+    --input: 0 0% 18%;
+    --ring: 0 0% 96%;
+    --canvas-bg: #080808;
     color-scheme: dark;
   }
   * {
@@ -104,7 +105,7 @@
 }
 
 /*
- * Cincin "kabel pelangi" di sekeliling meja kerja: warna jumper merah–kuning–hijau–biru–ungu berputar pelan.
+ * Cincin di sekeliling meja kerja: satu kilau putih (gelap) / hitam (terang) yang beredar pelan di garis tepi.
  * Hemat: yang berputar hanya transform (dikerjakan GPU, tanpa gambar ulang); cahaya kabur di luar diam, digambar sekali.
  */
 .glow-ring {
@@ -118,12 +119,13 @@
   inset: 3px;
   z-index: -1;
   border-radius: inherit;
-  background: linear-gradient(135deg, #ff5a4d, #ffb224 30%, #3ddc84 55%, #3da5ff 75%, #a78bfa);
-  filter: blur(16px);
-  opacity: 0.4;
+  background: #fff;
+  filter: blur(18px);
+  opacity: 0.07;
 }
 :root:not(.dark) .glow-ring::after {
-  opacity: 0.25;
+  background: #000;
+  opacity: 0.08;
 }
 .glow-ring-edge {
   position: relative;
@@ -140,9 +142,12 @@
   width: 150vmax;
   height: 150vmax;
   margin: -75vmax 0 0 -75vmax;
-  background: conic-gradient(#ff5a4d, #ffb224, #3ddc84, #3da5ff, #a78bfa, #ff5a4d);
+  background: conic-gradient(#262626 0deg, #262626 250deg, #fafafa 320deg, #262626 360deg);
   animation: ring-spin 9s linear infinite;
   will-change: transform;
+}
+:root:not(.dark) .glow-ring-edge::before {
+  background: conic-gradient(#dcdcdc 0deg, #dcdcdc 250deg, #0a0a0a 320deg, #dcdcdc 360deg);
 }
 .glow-ring-edge > * {
   position: relative;

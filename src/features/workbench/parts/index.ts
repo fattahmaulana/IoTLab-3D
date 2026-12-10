@@ -3,7 +3,7 @@ import type { Category, PartDef } from '@/features/simulation/types';
 // Menambah komponen baru = menambah satu file `*.part.tsx` di folder ini (dimuat otomatis).
 const modules = import.meta.glob<{ default: PartDef }>('./*.part.tsx', { eager: true });
 
-const ORDER: Category[] = ['board', 'output', 'passive', 'input', 'sensor', 'actuator'];
+const ORDER: Category[] = ['board', 'output', 'passive', 'input', 'sensor', 'actuator', 'prop'];
 
 export const parts: PartDef[] = Object.values(modules)
   .map((m) => m.default)
@@ -20,4 +20,5 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   input: 'Input',
   sensor: 'Sensor',
   actuator: 'Penggerak',
+  prop: 'Skenario',
 };

@@ -1,4 +1,5 @@
 import { getPart } from '@/features/workbench/parts';
+import { plugLinks } from '@/features/workbench/parts/breadboard.part';
 import { ADC, VCC, mcuPinNumber, pinKey } from './pins';
 import type {
   Diagnostic, Driver, McuState, NetInfo, PartCtx, PartDef, PlacedComponent, Props, Readings, SimResult, Wire,
@@ -8,7 +9,7 @@ export interface SolveInput {
   components: PlacedComponent[];
   wires: Wire[];
   mcu: McuState;
-  /** Nilai sementara dari UI/dunia 3D (tombol ditekan, jarak sensor) yang menimpa props. */
+  /** Nilai sementara dari UI/properti skenario (tombol ditekan, jarak sensor) yang menimpa props. */
   inputs?: Record<string, Props>;
   burned?: Iterable<string>;
   prev?: SimResult;
@@ -62,6 +63,14 @@ export function solve(input: SolveInput): SimResult {
     if (a === undefined || b === undefined) continue;
     uf.union(a, b);
     wired.add(w.from).add(w.to);
+  }
+  // Kaki komponen yang tertancap di breadboard tersambung ke lubangnya, tanpa kabel.
+  for (const [from, to] of plugLinks(input.components, getPart)) {
+    const a = index.get(from);
+    const b = index.get(to);
+    if (a === undefined || b === undefined) continue;
+    uf.union(a, b);
+    wired.add(from).add(to);
   }
 
   let nets: Record<number, NetInfo> = {};

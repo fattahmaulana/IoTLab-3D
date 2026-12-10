@@ -1,4 +1,5 @@
-import type { PlacedComponent, Project, Props, Wire, WorldId } from '@/features/simulation/types';
+import type { PlacedComponent, Project, Props, Wire } from '@/features/simulation/types';
+import { PITCH } from './parts/breadboard.part';
 import { autoWireColor } from './wireColor';
 
 export interface Template {
@@ -6,28 +7,41 @@ export interface Template {
   title: string;
   level: 'Pemula' | 'Menengah' | 'Mahir';
   description: string;
-  world: WorldId;
   project: Project;
 }
 
 const c = (id: string, type: string, x: number, z: number, rot = 0, props: Props = {}): PlacedComponent => ({ id, type, x, z, rot, props });
 
-function build(name: string, world: WorldId, components: PlacedComponent[], links: [string, string][], code: string): Project {
+function build(name: string, components: PlacedComponent[], links: [string, string][], code: string): Project {
   const wires: Wire[] = links.map(([from, to], i) => ({ id: `w${i + 1}`, from, to, color: autoWireColor(components, from, to, i) }));
-  return { version: 1, name, components, wires, code: code.trim() + '\n', world };
+  return { version: 1, name, components, wires, code: code.trim() + '\n' };
 }
 
-/** LED + resistor di sebelah kanan, anoda menghadap resistor. */
-const ledPair = (n: string, pin: string, color: string, x: number, z: number, gnd = 'esp:GND') => ({
-  comps: [c(`r${n}`, 'resistor', x, z, 0, { ohms: 220 }), c(`led${n}`, 'led', x + 2.6, z, 2, { color })],
-  links: [[`esp:${pin}`, `r${n}:1`], [`r${n}:2`, `led${n}:A`], [`led${n}:K`, gnd]] as [string, string][],
-});
+/** Breadboard di atas ESP32 (lubang kolom 1–24, baris a–j). */
+const BB = { x: 0, z: -7.5 };
+const BB_ROW: Record<string, number> = { a: -5, b: -4, c: -3, d: -2, e: -1, f: 1, g: 2, h: 3, i: 4, j: 5 };
+/** Titik meja sebuah lubang breadboard, mis. hole(3, 'b'). */
+const hole = (col: number, row: string): [number, number] => [BB.x + (col - 12.5) * PITCH, BB.z + BB_ROW[row] * PITCH];
+const board = () => c('bb', 'breadboard', BB.x, BB.z);
 
-const blink = ledPair('1', 'G2', 'red', 0.5, -6);
-const btnLed = ledPair('1', 'G2', 'green', 0.5, -6);
-const tl = [ledPair('M', 'G25', 'red', 1, -6), ledPair('K', 'G26', 'yellow', 1, -8.5), ledPair('H', 'G27', 'green', 1, -11)];
-const gateLeds = [ledPair('M', 'G25', 'red', 4, -7), ledPair('H', 'G26', 'green', 4, -9.5)];
-const lamp = ledPair('1', 'G23', 'yellow', 1, -6);
+/**
+ * LED + resistor 220 Ω tertancap di breadboard mulai kolom `col` (memakai 7 kolom):
+ * GPIO → a{col} → resistor (b{col}–b{col+4}) → anoda LED (d{col+4}) · katoda (d{col+6}) → a{col+6} → GND.
+ */
+const ledPair = (n: string, pin: string, color: string, col: number, gnd = 'esp:GND') => {
+  const [rx, rz] = hole(col + 2, 'b');
+  const [lx, lz] = hole(col + 5, 'd');
+  return {
+    comps: [c(`r${n}`, 'resistor', rx, rz, 0, { ohms: 220 }), c(`led${n}`, 'led', lx, lz, 2, { color })],
+    links: [[`esp:${pin}`, `bb:a${col}`], [`bb:a${col + 6}`, gnd]] as [string, string][],
+  };
+};
+
+const blink = ledPair('1', 'G2', 'red', 3);
+const btnLed = ledPair('1', 'G2', 'green', 3);
+const tl = [ledPair('M', 'G25', 'red', 1), ledPair('K', 'G26', 'yellow', 9), ledPair('H', 'G27', 'green', 17)];
+const gateLeds = [ledPair('M', 'G25', 'red', 3), ledPair('H', 'G26', 'green', 13)];
+const lamp = ledPair('1', 'G23', 'yellow', 3);
 
 export const EMPTY_CODE = `
 function setup() {
@@ -45,8 +59,7 @@ export const templates: Template[] = [
     title: 'LED Berkedip',
     level: 'Pemula',
     description: 'Program "Halo Dunia" elektronika: LED menyala dan mati setiap 1 detik.',
-    world: 'home',
-    project: build('LED Berkedip', 'home', [c('esp', 'esp32', 0, 0), ...blink.comps], blink.links, `
+    project: build('LED Berkedip', [c('esp', 'esp32', 0, 0), board(), ...blink.comps], blink.links, `
 // LED berkedip setiap 1 detik
 const LED = 2; // GPIO 2: LED luar + LED biru di papan
 
@@ -67,9 +80,8 @@ function loop() {
     title: 'Tombol Menyalakan LED',
     level: 'Pemula',
     description: 'Tekan tombol, LED menyala. Memakai INPUT_PULLUP sehingga tidak perlu resistor tambahan untuk tombol.',
-    world: 'home',
-    project: build('Tombol LED', 'home', [c('esp', 'esp32', 0, 0), c('btn1', 'button', -3, -6), ...btnLed.comps], [
-      ['esp:G4', 'btn1:2'], ['btn1:1', 'esp:GND'], ...btnLed.links,
+    project: build('Tombol LED', [c('esp', 'esp32', 0, 0), board(), c('btn1', 'button', hole(14, 'g')[0] + 0.75, hole(14, 'g')[1]), ...btnLed.comps], [
+      ['esp:G4', 'bb:j17'], ['bb:j14', 'esp:GND'], ...btnLed.links,
     ], `
 // Tombol di GPIO 4, LED di GPIO 2
 const TOMBOL = 4;
@@ -95,8 +107,7 @@ function loop() {
     title: 'Lampu Lalu Lintas',
     level: 'Menengah',
     description: 'Tiga LED bergantian: merah, hijau, kuning — seperti di perempatan jalan.',
-    world: 'traffic',
-    project: build('Lampu Lalu Lintas', 'traffic', [c('esp', 'esp32', 0, 0), ...tl.flatMap((x) => x.comps)], tl.flatMap((x) => x.links), `
+    project: build('Lampu Lalu Lintas', [c('esp', 'esp32', 0, 0), board(), ...tl.flatMap((x) => x.comps), c('road1', 'road', 0, 7, 0, { mode: 'lampu' })], tl.flatMap((x) => x.links), `
 const MERAH = 25;
 const KUNING = 26;
 const HIJAU = 27;
@@ -131,9 +142,10 @@ function loop() {
     title: 'Palang Pintu Otomatis',
     level: 'Mahir',
     description: 'Sensor ultrasonik mendeteksi mobil, servo membuka palang, lampu hijau menyala.',
-    world: 'gate',
-    project: build('Palang Pintu Otomatis', 'gate', [
-      c('esp', 'esp32', 0, 0), c('us1', 'ultrasonic', -2, -7, 0, { distance: 150 }), c('sv1', 'servo', -7, 7),
+    project: build('Palang Pintu Otomatis', [
+      c('esp', 'esp32', 0, 0), board(), c('road1', 'road', 2, 9, 0, { mode: 'palang' }),
+      // Sensor menghadap jalan tepat di garis henti; servo di seberang jalan, palangnya melintang saat tertutup.
+      c('us1', 'ultrasonic', 2.7, 5.4, 2, { distance: 150 }), c('sv1', 'servo', 2.4, 12.8, 3, { arm: 'palang' }),
       ...gateLeds.flatMap((x) => x.comps),
     ], [
       ['us1:VCC', 'esp:VIN'], ['us1:GND', 'esp:GND'], ['us1:TRIG', 'esp:G5'], ['us1:ECHO', 'esp:G18'],
@@ -185,9 +197,9 @@ function loop() {
     title: 'Mobil Robot Penghindar',
     level: 'Mahir',
     description: 'Robot maju terus; jika ada halangan dekat, mundur lalu belok.',
-    world: 'robot',
-    project: build('Robot Penghindar', 'robot', [
+    project: build('Robot Penghindar', [
       c('esp', 'esp32', 0, 0), c('us1', 'ultrasonic', -2, -7, 0, { distance: 150 }), c('drv', 'l298n', 2, 8.5, 2),
+      c('box1', 'box', -2, -13, 0, { move: 'bolak' }),
     ], [
       ['us1:VCC', 'esp:VIN'], ['us1:GND', 'esp:GND'], ['us1:TRIG', 'esp:G5'], ['us1:ECHO', 'esp:G18'],
       ['drv:GND', 'esp:GND2'], ['drv:IN1', 'esp:G27'], ['drv:IN2', 'esp:G26'], ['drv:IN3', 'esp:G25'], ['drv:IN4', 'esp:G33'],
@@ -232,8 +244,7 @@ function loop() {
     title: 'Lampu Pintar Otomatis',
     level: 'Menengah',
     description: 'Makin gelap di luar, makin terang lampunya. Memakai sensor cahaya dan PWM.',
-    world: 'home',
-    project: build('Lampu Pintar', 'home', [c('esp', 'esp32', 0, 0), c('ldr1', 'ldr', -5, 7), ...lamp.comps], [
+    project: build('Lampu Pintar', [c('esp', 'esp32', 0, 0), board(), c('ldr1', 'ldr', -5, 7), c('sun1', 'sun', -9.5, 7), ...lamp.comps], [
       ['ldr1:VCC', 'esp:3V3'], ['ldr1:GND', 'esp:GND2'], ['ldr1:AO', 'esp:G34'], ...lamp.links,
     ], `
 // Lampu pintar: redup saat siang, terang saat malam
@@ -258,8 +269,7 @@ function loop() {
     title: 'Motor Stepper Bolak-balik',
     level: 'Menengah',
     description: 'Putar motor stepper 90° lalu kembali, langkah demi langkah. Lihat LED A–D di driver menyala bergantian.',
-    world: 'home',
-    project: build('Motor Stepper', 'home', [c('esp', 'esp32', 0, 0), c('st1', 'stepper', 6.8, 0.5)], [
+    project: build('Motor Stepper', [c('esp', 'esp32', 0, 0), c('st1', 'stepper', 6.8, 0.5)], [
       ['st1:IN1', 'esp:G19'], ['st1:IN2', 'esp:G18'], ['st1:IN3', 'esp:G5'], ['st1:IN4', 'esp:G17'],
       ['st1:GND', 'esp:GND'], ['st1:VCC', 'esp:VIN'],
     ], `
@@ -305,7 +315,6 @@ export const emptyProject = (): Project => ({
   components: [c('esp', 'esp32', 0, 0)],
   wires: [],
   code: EMPTY_CODE.trim() + '\n',
-  world: 'home',
 });
 
 export const cloneProject = (p: Project): Project => JSON.parse(JSON.stringify(p));

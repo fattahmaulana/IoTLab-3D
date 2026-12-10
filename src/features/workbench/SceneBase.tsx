@@ -54,10 +54,11 @@ export function SceneLights({ quality, shadowScale = 80, contact = true }: { qua
   const shadows = quality === 'high';
   return (
     <>
-      <hemisphereLight args={['#fff6ea', '#8a93ab', 0.7]} />
+      {/* Gaya ilustrasi isometrik: cahaya netral dari atas-depan → atas paling terang, sisi kiri sedang, sisi kanan paling gelap. */}
+      <hemisphereLight args={['#ffffff', '#8c8c8c', 0.85]} />
       <directionalLight
-        position={[14, 28, 12]}
-        intensity={1.7}
+        position={[-4, 30, 16]}
+        intensity={1.6}
         castShadow={shadows}
         shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-40}
@@ -68,11 +69,11 @@ export function SceneLights({ quality, shadowScale = 80, contact = true }: { qua
         shadow-bias={-0.0004}
         shadow-radius={5}
       />
-      <directionalLight position={[-18, 14, -10]} intensity={0.55} color="#cfd8ff" />
+      <directionalLight position={[-18, 10, 4]} intensity={0.35} />
       <Environment resolution={quality === 'low' ? 32 : 128} frames={1}>
-        <Lightformer form="rect" intensity={2.2} position={[0, 12, 0]} rotation-x={Math.PI / 2} scale={[24, 24, 1]} />
-        <Lightformer form="rect" intensity={1.2} position={[-14, 4, -6]} rotation-y={Math.PI / 2} scale={[20, 6, 1]} color="#dfe6ff" />
-        <Lightformer form="rect" intensity={0.9} position={[14, 4, 6]} rotation-y={-Math.PI / 2} scale={[20, 6, 1]} color="#fff1df" />
+        <Lightformer form="rect" intensity={1.6} position={[0, 12, 0]} rotation-x={Math.PI / 2} scale={[24, 24, 1]} />
+        <Lightformer form="rect" intensity={1.2} position={[-14, 4, -6]} rotation-y={Math.PI / 2} scale={[20, 6, 1]} />
+        <Lightformer form="rect" intensity={0.9} position={[14, 4, 6]} rotation-y={-Math.PI / 2} scale={[20, 6, 1]} />
         <Lightformer form="ring" intensity={1.5} position={[0, 4, 16]} scale={6} />
       </Environment>
       {/* ContactShadows merender ulang seluruh scene tiap frame: hanya di kualitas Tinggi agar tidak lag. */}

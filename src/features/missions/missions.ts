@@ -65,14 +65,14 @@ export const missions: Mission[] = [
     title: 'Nyalakan LED pertamamu',
     goal: 'Sambungkan LED dan resistor ke ESP32 hingga LED menyala.',
     steps: [
-      'Klik "Mulai misi" — ESP32, resistor, dan LED sudah ada di meja.',
-      'Klik pin D2 ESP32 (bola biru), lalu klik salah satu kaki resistor.',
-      'Klik kaki resistor yang lain, lalu klik kaki panjang LED (Anoda +).',
-      'Klik kaki pendek LED (Katoda −), lalu klik pin GND ESP32 (bola hitam).',
+      'Klik "Mulai misi" — resistor dan LED sudah tertancap di breadboard.',
+      'Klik pin D2 ESP32 (bola biru), lalu klik lubang a3 di breadboard (satu kolom dengan kaki kiri resistor).',
+      'Klik lubang a9 (satu kolom dengan kaki pendek LED, Katoda −), lalu klik pin GND ESP32 (bola hitam).',
       'Tekan tombol Jalankan.',
     ],
     why: [
       'Listrik butuh jalan yang tertutup (rangkaian tertutup): dari GPIO 2, lewat resistor dan LED, lalu kembali ke GND.',
+      'Lima lubang dalam satu kolom breadboard (a–e) tersambung di bawahnya. Begitulah kaki resistor dan LED saling tersambung tanpa kabel.',
       'Resistor menghambat arus agar LED tidak kebanjiran listrik. Tanpa resistor, LED bisa terbakar!',
       'digitalWrite(2, HIGH) membuat GPIO 2 bertegangan 3,3V. Itulah "dorongan" yang membuat arus mengalir.',
     ],
@@ -128,7 +128,7 @@ export const missions: Mission[] = [
       'Pakai tiga LED (merah, kuning, hijau), masing-masing dengan resistor ke pin berbeda.',
       'Buat fungsi nyala(pin, lama) yang mematikan semua LED lalu menyalakan satu.',
       'Di loop(): merah 3 detik, hijau 3 detik, kuning 1 detik.',
-      'Buka tab Dunia 3D → Lampu Lalu Lintas untuk melihat mobil berhenti dan jalan.',
+      'Lihat mobil di jalan: berhenti di garis saat merah/kuning, jalan saat hijau.',
     ],
     why: [
       'Fungsi buatan sendiri membuat kode lebih pendek dan mudah dibaca.',
@@ -194,9 +194,8 @@ function loop() {
     goal: 'Palang terbuka (90°) saat mobil dekat dan tertutup (0°) saat jauh.',
     steps: [
       'Muat template "Palang Pintu Otomatis" atau rangkai sendiri: ultrasonik (Trig D5, Echo D18), servo (sinyal D13).',
-      'Buka tab Dunia 3D → Palang Parkir, lalu tekan Jalankan.',
-      'Gerakkan mobil mendekat dengan slider atau mode otomatis.',
-      'Amati: palang naik, lampu hijau menyala, lalu turun lagi setelah mobil lewat.',
+      'Tekan Jalankan, lalu tunggu mobil datang di jalan.',
+      'Amati: gelombang sensor mengenai mobil, palang terbuka, lampu hijau menyala, lalu palang menutup setelah mobil lewat.',
     ],
     why: [
       'Sensor ultrasonik mengirim bunyi yang tak terdengar lalu mengukur waktu pantulannya. Jarak = waktu × kecepatan suara ÷ 2.',
@@ -214,7 +213,7 @@ function loop() {
     goal: 'Robot maju, lalu mundur/berbelok saat ada halangan.',
     steps: [
       'Muat template "Mobil Robot Penghindar".',
-      'Buka Dunia 3D → Robot dan tekan Jalankan.',
+      'Tekan Jalankan: kotak penghalang bergerak di depan sensor.',
       'Ubah jarak aman (angka 25) atau lama belok, lihat pengaruhnya.',
     ],
     why: [

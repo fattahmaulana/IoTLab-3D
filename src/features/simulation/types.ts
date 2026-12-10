@@ -105,7 +105,7 @@ export interface ModelProps {
   interact?: (patch: Props) => void;
 }
 
-export type Category = 'board' | 'output' | 'input' | 'sensor' | 'actuator' | 'passive';
+export type Category = 'board' | 'output' | 'input' | 'sensor' | 'actuator' | 'passive' | 'prop';
 
 export interface PartDef {
   type: string;
@@ -124,6 +124,10 @@ export interface PartDef {
   evaluate?(c: PartCtx): Evaluation;
   /** true = hitung ulang di setiap perubahan pin (komponen yang mengingat urutan, mis. stepper). */
   stepwise?: boolean;
+  /** Berkaki: bila ditaruh di breadboard, kakinya tertancap ke lubang terdekat. */
+  plugs?: boolean;
+  /** Banyak pin rapat (breadboard): pin dipilih dari titik terdekat, tanpa penanda per pin. */
+  pinPicker?: boolean;
   Model: ComponentType<ModelProps>;
 }
 
@@ -150,10 +154,8 @@ export interface Project {
   components: PlacedComponent[];
   wires: Wire[];
   code: string;
-  world: WorldId;
 }
 
-export type WorldId = 'gate' | 'robot' | 'home' | 'traffic';
 
 export interface SimResult {
   pinNet: Record<string, number>;

@@ -54,6 +54,7 @@ const led: PartDef = {
   category: 'output',
   description: 'Lampu kecil. Kaki panjang (+) ke pin, kaki pendek (−) ke GND. Wajib pakai resistor!',
   keywords: ['lampu', 'light', 'diode'],
+  plugs: true,
   pins: [
     { id: 'A', label: 'Anoda (+)', role: 'digital', desc: 'Kaki panjang (+). Sambungkan ke GPIO ESP32 lewat resistor.', pos: [0.45, 0.12, 0] },
     { id: 'K', label: 'Katoda (−)', role: 'gnd', desc: 'Kaki pendek (−). Sambungkan ke GND.', pos: [-0.45, 0.12, 0] },

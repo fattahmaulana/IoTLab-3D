@@ -21,7 +21,7 @@ interface SimState {
   muted: boolean;
   /** Bertambah setiap kali program dijalankan ulang; dipakai pelacak misi. */
   runId: number;
-  /** Input sementara (tombol ditekan, nilai dari Dunia 3D) — menimpa props komponen. */
+  /** Input sementara (tombol ditekan, nilai dari properti skenario) — menimpa props komponen. */
   inputsView: Record<string, Props>;
   run(): void;
   stop(): void;

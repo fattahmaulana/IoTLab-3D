@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { splitPinKey } from '@/features/simulation/pins';
 import type { PinDef, PlacedComponent } from '@/features/simulation/types';
 import { getPart } from './parts';
+import { liftOf } from './parts/breadboard.part';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -13,7 +14,7 @@ export function pinPosByKey(components: PlacedComponent[], key: string) {
   const [cid, pid] = splitPinKey(key);
   const c = components.find((x) => x.id === cid);
   const pin = c && getPart(c.type)?.pins.find((p) => p.id === pid);
-  return c && pin ? pinWorld(c, pin) : null;
+  return c && pin ? pinWorld(c, pin).setY(pin.pos[1] + liftOf(c, components, getPart)) : null;
 }
 
 /** Kabel melengkung natural: naik dari pin, melengkung di atas, sedikit kendur di tengah. */

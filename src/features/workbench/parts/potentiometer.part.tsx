@@ -30,6 +30,7 @@ const potentiometer: PartDef = {
   category: 'input',
   description: 'Knob putar. Menghasilkan tegangan 0–3,3V yang dibaca analogRead sebagai 0–4095.',
   keywords: ['knob', 'pot', 'variabel', 'putar'],
+  plugs: true,
   pins: [
     { id: 'VCC', label: 'VCC', role: 'power', desc: 'Ke 3V3.', pos: [-0.5, 0.12, 0.8] },
     { id: 'SIG', label: 'Sinyal', role: 'analog', desc: 'Kaki tengah: ke GPIO analog 32–39 (misal D34).', pos: [0, 0.12, 0.8] },

@@ -2,7 +2,8 @@ import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { pinKey } from '@/features/simulation/pins';
-import type { PartDef, PlacedComponent, Props } from '@/features/simulation/types';
+import { Html } from '@react-three/drei';
+import type { PartDef, PinDef, PlacedComponent, Props } from '@/features/simulation/types';
 import { PinMarker } from './PinMarker';
 import { camRig } from './CameraRig';
 
@@ -41,12 +42,14 @@ interface Props3D {
   /** Detik sebelum komponen "jatuh" ke meja saat dirakit; null = langsung di tempat. */
   dropDelay: number | null;
   onLand?(): void;
+  /** Tinggi duduk (mis. di atas breadboard). */
+  lift: number;
 }
 
 // Naik sedikit melewati target lalu kembali: kesan "mendarat" yang hidup.
 const easeOutBack = (x: number) => 1 + 2.70158 * (x - 1) ** 3 + 1.70158 * (x - 1) ** 2;
 
-export const PartNode = memo(function PartNode({ comp, def, state, props, selected, wireStart, onSelect, onMove, onDrag, onPin, onInteract, dropDelay, onLand }: Props3D) {
+export const PartNode = memo(function PartNode({ comp, def, state, props, selected, wireStart, onSelect, onMove, onDrag, onPin, onInteract, dropDelay, onLand, lift }: Props3D) {
   const drag = useRef<{ dx: number; dz: number; sx: number; sz: number; moved: boolean } | null>(null);
   const [hover, setHover] = useState(false);
   const hit = useMemo(() => new THREE.Vector3(), []);
@@ -81,7 +84,7 @@ export const PartNode = memo(function PartNode({ comp, def, state, props, select
   };
   const up = (e: ThreeEvent<PointerEvent>) => {
     if (!drag.current) return;
-    if (!drag.current.moved) camRig.focus(comp.x, comp.z, Math.max(w, d)); // klik (bukan seret): zoom ke komponen
+    if (!drag.current.moved && !def.pinPicker) camRig.focus(comp.x, comp.z, Math.max(w, d)); // klik (bukan seret): zoom ke komponen
     drag.current = null;
     (e.target as unknown as Element).releasePointerCapture(e.pointerId);
     onDrag(false);
@@ -89,7 +92,7 @@ export const PartNode = memo(function PartNode({ comp, def, state, props, select
   const interact = useCallback((patch: Props) => onInteract(comp.id, patch), [comp.id, onInteract]);
 
   return (
-    <group position={[comp.x, 0, comp.z]} rotation={[0, (comp.rot * Math.PI) / 2, 0]}>
+    <group position={[comp.x, lift, comp.z]} rotation={[0, (comp.rot * Math.PI) / 2, 0]}>
       <mesh geometry={shadowGeo} material={shadowMat} position={[0.25, 0.015, 0.3]} scale={[w * 1.55 + 0.4, 1, d * 1.55 + 0.4]} raycast={() => null} userData={{ noOutline: true }} />
       <group ref={body} visible={dropDelay === null}>
       <group
@@ -102,11 +105,12 @@ export const PartNode = memo(function PartNode({ comp, def, state, props, select
         onPointerOut={() => { setHover(false); document.body.style.cursor = ''; }}
       >
         <def.Model props={props} state={state} selected={selected} interact={interact} />
+        {def.pinPicker && <PinPicker comp={comp} def={def} wireStart={wireStart} onPick={onPin} />}
       </group>
       {(selected || hover) && (
         <lineSegments geometry={boxGeo} material={selected ? selMat : hoverMat} position={[0, h / 2, 0]} scale={[w + 0.3, h + 0.2, d + 0.3]} />
       )}
-      {def.pins.map((p) => {
+      {!def.pinPicker && def.pins.map((p) => {
         const key = pinKey(comp.id, p.id);
         return <PinMarker key={p.id} pin={p} pinKey={key} isStart={wireStart === key} wiring={!!wireStart} onPick={onPin} />;
       })}
@@ -114,3 +118,57 @@ export const PartNode = memo(function PartNode({ comp, def, state, props, select
     </group>
   );
 });
+
+const pickGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+const pickMat = new THREE.MeshBasicMaterial({ visible: false });
+const dotGeo = new THREE.SphereGeometry(0.09, 16, 12);
+const dotMat = new THREE.MeshBasicMaterial({ color: '#f59e0b', toneMapped: false });
+
+/** Pemilih lubang untuk komponen berpin rapat (breadboard): satu bidang tak terlihat, lubang terdekat disorot. */
+function PinPicker({ comp, def, wireStart, onPick }: { comp: PlacedComponent; def: PartDef; wireStart: string | null; onPick(key: string): void }) {
+  const ref = useRef<THREE.Group>(null);
+  const [hover, setHover] = useState<PinDef | null>(null);
+  const top = def.pins[0].pos[1];
+  const nearest = (point: THREE.Vector3) => {
+    const p = ref.current!.worldToLocal(point.clone());
+    let best: PinDef | null = null;
+    let bd = 0.25;
+    for (const pin of def.pins) {
+      const dd = Math.hypot(pin.pos[0] - p.x, pin.pos[2] - p.z);
+      if (dd < bd) { bd = dd; best = pin; }
+    }
+    return best;
+  };
+  const start = wireStart?.startsWith(`${comp.id}:`) ? def.pins.find((p) => `${comp.id}:${p.id}` === wireStart) : undefined;
+  return (
+    <group ref={ref}>
+      <mesh
+        geometry={pickGeo}
+        material={pickMat}
+        position={[0, top + 0.01, 0]}
+        scale={[def.size[0], 1, def.size[2]]}
+        userData={{ noOutline: true }}
+        onPointerMove={(e) => { const h = nearest(e.point); setHover((o) => (o === h ? o : h)); document.body.style.cursor = h ? 'crosshair' : 'grab'; }}
+        onPointerOut={() => setHover(null)}
+        onClick={(e) => {
+          if (e.delta > 4) return;
+          const h = nearest(e.point);
+          if (!h) return;
+          e.stopPropagation();
+          onPick(pinKey(comp.id, h.id));
+        }}
+      />
+      {[hover, start].map((p, i) => p && (
+        <mesh key={i} geometry={dotGeo} material={dotMat} position={p.pos} raycast={() => null} userData={{ noOutline: true }} />
+      ))}
+      {hover && (
+        <Html position={[hover.pos[0], top + 0.4, hover.pos[2]]} center zIndexRange={[40, 0]} style={{ pointerEvents: 'none' }}>
+          <div className="w-max max-w-[220px] -translate-y-1/2 rounded-md border bg-popover px-2.5 py-1.5 text-popover-foreground shadow-lg">
+            <div className="text-xs font-semibold">{hover.label}</div>
+            <div className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{hover.desc}</div>
+          </div>
+        </Html>
+      )}
+    </group>
+  );
+}

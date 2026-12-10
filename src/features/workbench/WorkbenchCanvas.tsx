@@ -11,6 +11,14 @@ import { useSimStore } from '@/features/simulation/store';
 import type { Props } from '@/features/simulation/types';
 import { useUiStore } from '@/features/ui/store';
 import { getPart } from './parts';
+import { liftOf } from './parts/breadboard.part';
+import { SceneSensors, sceneLink } from './parts/scene';
+
+// Properti skenario (mobil, kotak, matahari) membaca/menulis keadaan lewat jembatan ini.
+sceneLink.comps = () => useProjectStore.getState().project.components;
+sceneLink.states = () => useSimStore.getState().result.states as Record<string, Record<string, unknown>>;
+sceneLink.setInput = (id, patch) => useSimStore.getState().setInput(id, patch);
+sceneLink.clearInputs = (ids) => useSimStore.getState().clearInputs(ids);
 import { PartNode } from './PartNode';
 import { WireMesh } from './WireMesh';
 import { dprFor, IllustrationStyle, SceneLights } from './SceneBase';
@@ -84,17 +92,17 @@ function Table({ dark, onClick }: { dark: boolean; onClick(p: THREE.Vector3): vo
       >
         <boxGeometry args={[240, 1.2, 240]} />
         {/* Tanpa pencahayaan: warna meja rata persis seperti ilustrasi, tidak jadi abu-abu karena lampu. */}
-        <meshBasicMaterial color={dark ? '#0d0f12' : '#f6eedf'} toneMapped={false} />
+        <meshBasicMaterial color={dark ? '#0a0a0a' : '#fafafa'} toneMapped={false} />
       </mesh>
       <Grid
         position={[0, 0.006, 0]}
         args={[82, 54]}
         cellSize={1}
         cellThickness={0.6}
-        cellColor={dark ? '#1a1d23' : '#e6d6bb'}
+        cellColor={dark ? '#191919' : '#e8e8e8'}
         sectionSize={5}
         sectionThickness={1}
-        sectionColor={dark ? '#282c35' : '#d9c29c'}
+        sectionColor={dark ? '#262626' : '#d6d6d6'}
         fadeDistance={110}
         fadeStrength={1.2}
       />
@@ -161,7 +169,7 @@ function Scene({ callouts }: { callouts: boolean }) {
 
   return (
     <>
-      <color attach="background" args={[dark ? '#0d0f12' : '#f6eedf']} />
+      <color attach="background" args={[dark ? '#0a0a0a' : '#fafafa']} />
       <SceneLights quality={quality} contact={false} />
       <IllustrationStyle quality={quality} />
       <Table
@@ -174,6 +182,7 @@ function Scene({ callouts }: { callouts: boolean }) {
         }}
       />
       <PlacingGhost />
+      <SceneSensors />
       {project.components.map((c, i) => {
         const def = getPart(c.type);
         if (!def) return null;
@@ -181,6 +190,7 @@ function Scene({ callouts }: { callouts: boolean }) {
           <PartNode
             key={`${loadTick}:${c.id}`}
             comp={c}
+            lift={liftOf(c, project.components, getPart)}
             def={def}
             props={{ ...def.defaultProps, ...c.props, ...inputs[c.id] }}
             state={result.states[c.id] ?? {}}
@@ -214,7 +224,7 @@ function Scene({ callouts }: { callouts: boolean }) {
         );
       })}
       <WirePreview start={startPos} />
-      {callouts && !dragging && !wireStart && <Callouts comps={project.components} wires={project.wires} />}
+      {callouts && !dragging && !wireStart && <Callouts comps={project.components} />}
       <CameraRig />
       <Bridge />
     </>
@@ -252,7 +262,7 @@ function SelectionBar({ comp }: { comp?: { id: string; type: string } }) {
   );
 }
 
-/** Tombol kamera (putar, zoom, bingkai) — dipakai meja kerja dan Dunia 3D. */
+/** Tombol kamera (putar, zoom, bingkai). */
 export function CameraToolbar({ rig, onHome }: { rig: Rig; onHome(): void }) {
   return (
     <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border bg-background/90 p-1 shadow-md backdrop-blur" role="toolbar" aria-label="Kamera">

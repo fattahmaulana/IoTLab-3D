@@ -20,7 +20,6 @@ export const en: Partial<Record<I18nKey, string>> = {
   'left.missions': 'Missions',
   'left.search': 'Search parts…',
   'center.bench': 'Workbench',
-  'center.world': '3D World',
   'right.code': 'Code',
   'right.props': 'Properties',
   'right.serial': 'Serial',

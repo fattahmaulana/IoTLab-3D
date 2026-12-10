@@ -48,6 +48,7 @@ const button: PartDef = {
   category: 'input',
   description: 'Saklar tekan. Saat ditekan, kedua kakinya tersambung. Klik tutup birunya atau tombol "Tekan".',
   keywords: ['push button', 'saklar', 'switch', 'tekan'],
+  plugs: true,
   pins: [
     { id: '1', label: 'Kaki 1', role: 'passive', desc: 'Tersambung ke kaki 2 hanya saat tombol ditekan.', pos: [-0.75, 0.12, 0] },
     { id: '2', label: 'Kaki 2', role: 'passive', desc: 'Tersambung ke kaki 1 hanya saat tombol ditekan.', pos: [0.75, 0.12, 0] },

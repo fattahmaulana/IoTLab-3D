@@ -5,7 +5,6 @@ import type { Lang } from '@/i18n';
 export type Theme = 'light' | 'dark';
 export type Quality = 'low' | 'medium' | 'high';
 export type RightTab = 'code' | 'props' | 'serial' | 'connections' | 'status';
-export type CenterTab = 'bench' | 'world';
 export type LeftTab = 'parts' | 'missions';
 
 interface Prefs { theme: Theme; quality: Quality; lang: Lang }
@@ -14,7 +13,6 @@ const prefs = storage.get<Partial<Prefs>>('iotlab.prefs', {});
 
 interface UiState extends Prefs {
   rightTab: RightTab;
-  centerTab: CenterTab;
   leftTab: LeftTab;
   leftOpen: boolean;
   rightOpen: boolean;
@@ -28,7 +26,6 @@ export const useUiStore = create<UiState>((set, get) => ({
   quality: prefs.quality ?? 'medium',
   lang: prefs.lang ?? 'id',
   rightTab: 'code',
-  centerTab: 'bench',
   leftTab: 'parts',
   leftOpen: true,
   rightOpen: true,

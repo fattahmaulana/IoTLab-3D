@@ -19,7 +19,6 @@ export const id = {
   'left.missions': 'Misi',
   'left.search': 'Cari komponen…',
   'center.bench': 'Meja Kerja',
-  'center.world': 'Dunia 3D',
   'right.code': 'Kode',
   'right.props': 'Properti',
   'right.serial': 'Serial',

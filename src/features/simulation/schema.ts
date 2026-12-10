@@ -18,7 +18,6 @@ export const projectSchema = z.object({
   })),
   wires: z.array(z.object({ id: z.string(), from: z.string(), to: z.string(), color: z.string() })),
   code: z.string().max(100_000),
-  world: z.enum(['gate', 'robot', 'home', 'traffic']),
 });
 
 /** Validasi data proyek (dari localStorage/berkas). Mengembalikan null bila rusak atau versinya tidak cocok. */

@@ -1,6 +1,6 @@
 # IoTLab 3D
 
-Platform belajar IoT 3D untuk siswa SMP/SMA (12–18 tahun). Siswa merangkai komponen dengan kabel di meja 3D, menulis kode gaya Arduino, menjalankan simulasi, lalu melihat hasilnya menggerakkan dunia 3D (palang parkir, robot, rumah pintar, lampu lalu lintas).
+Platform belajar IoT 3D untuk siswa SMP/SMA (12–18 tahun). Siswa merangkai komponen dengan kabel di meja 3D, menulis kode gaya Arduino, menjalankan simulasi, lalu melihat hasilnya menggerakkan skenario langsung di meja (mobil di palang parkir dan lampu lalu lintas, kotak penghalang, siang & malam).
 
 Semua model 3D dibuat prosedural dengan kode (Three.js). Tidak ada aset berhak cipta, tidak ada CDN saat runtime; font Inter dan JetBrains Mono (subset latin) ikut di-bundle.
 
@@ -30,19 +30,19 @@ npm run dev          # http://localhost:5173
 ## Fitur singkat
 
 - **Meja kerja 3D isometrik**: kamera ortografis bergaya ilustrasi yang tidak bisa jungkir balik. Seret meja / `W A S D` / panah untuk menggeser, `Q` / `E` memutar 90°, gulir atau tombol `+ −` untuk zoom, semua bergerak halus; tombol bingkai otomatis dengan efek zoom masuk. Klik komponen di meja untuk zoom halus ke arahnya dan memunculkan toolbar Putar / Duplikat / Hapus; tombol **Bersihkan** mengosongkan meja (ESP32 tetap, bisa Ctrl+Z). Label bergaris putus-putus hanya untuk komponen yang tersambung, komponen sejenis digabung. Tata letak **bento grid** (panel kartu membulat). Komponen ditaruh dengan memilihnya di pustaka lalu klik meja (bayangan oranye mengikuti kursor; `Esc` batal) atau diseret, digeser dengan snap grid 0,5 cm, diputar, diduplikat, dihapus. Pin berwarna (merah daya 3V3/VIN, hitam GND, biru digital, kuning analog, abu-abu kaki pasif) membesar dan menampilkan tooltip saat di-hover. Kabel = `TubeGeometry` dari `CatmullRomCurve3` dengan sedikit kendur, ujung logam, warna otomatis, bisa diganti, ikut bergerak bersama komponen. Undo/redo, simpan otomatis ke localStorage, panel Koneksi (jalur listrik dalam bahasa mudah).
-- **10 komponen**: ESP32 DevKit V1 (30 pin, urutan pin seperti papan asli, LED biru di GPIO 2), LED (4 warna), Resistor (220/330/1k/10k dengan pita warna benar), Tombol, Buzzer (WebAudio, bisa dibisukan), Servo SG90, Ultrasonik HC-SR04, Potensiometer, Modul LDR, Driver motor L298N.
+- **Komponen**: ESP32 DevKit V1 (30 pin, urutan pin seperti papan asli, LED biru di GPIO 2), **Breadboard** setengah ukuran (24 kolom a–j + 2 pasang jalur daya), LED (4 warna), Resistor (220/330/1k/10k dengan pita warna benar), Tombol, Buzzer (WebAudio, bisa dibisukan), Servo SG90 (lengan tanduk atau palang parkir), Ultrasonik HC-SR04, Potensiometer, Modul LDR, Driver motor L298N, Motor stepper 28BYJ-48.
+- **Breadboard**: LED, resistor, tombol, buzzer, dan potensiometer yang ditaruh di atasnya langsung tertancap ke lubang terdekat (kaki pertama tepat di lubang) dan tersambung lewat jalur di bawahnya: lima lubang satu kolom (a–e / f–j) dan jalur + / − sepanjang papan. Arahkan kursor ke papan untuk melihat nama lubang, klik lubang untuk memulai/mengakhiri kabel. Menggeser papan ikut membawa komponen yang tertancap. Modul berpin rapat (ultrasonik, LDR, servo, stepper) tetap disambung dengan kabel.
 - **Editor & runtime**: CodeMirror 6 (highlight, autocomplete API, tema terang/gelap), kode JavaScript gaya Arduino dengan `setup()`/`loop()`, berjalan di Web Worker dari Blob, jaringan diblokir, `delay()` tidak memblokir (transformasi otomatis ke async/await), watchdog 2 detik, pesan error ramah berbahasa Indonesia, Serial Monitor, contoh kode siap tempel, Jalankan/Jeda/Reset, kecepatan 0.5x–4x.
 - **Mesin simulasi** (TypeScript murni, `src/features/simulation`): union-find untuk net, tombol menyatukan net secara dinamis, logika ESP32 3,3V (3V3, VIN 5V, GND, OUTPUT, PWM di semua pin keluaran, INPUT_PULLUP), ADC 12-bit 0–4095, GPIO 34–39 hanya INPUT, peringatan bila GPIO menerima 5V, hambatan sebagai tautan resistif (tegangan net lemah dihitung dengan rata-rata tertimbang Gauss-Seidel), deteksi korsleting, pin mengambang, polaritas terbalik, sensor tanpa daya, VCC/GND tertukar, GND tidak bersama, LED tanpa resistor (terbakar sampai Reset), servo tanpa sinyal.
 - **Motor stepper 28BYJ-48 + driver ULN2003**: poros berputar langkah demi langkah dengan penunjuk oranye, LED A–D di driver menyala mengikuti kumparan; setiap perubahan pin dihitung (tidak ada langkah yang hilang walau program cepat). Template "Motor Stepper Bolak-balik".
 - **Servo** menampilkan busur sudut 0–180° yang tumbuh mengikuti lengan + angka derajat.
-- **Dunia 3D isometrik**: kamera sama seperti meja kerja (seret/WASD, Q/E, zoom), bangunan bersudut membulat, pohon halus (bukan low-poly).
-- **Tampilan**: tema hitam, huruf Lexend (dirancang agar mudah dibaca), cincin cahaya "kabel pelangi" berputar di sekeliling meja kerja (berhenti bila pengguna memilih kurangi gerakan).
-- **Gaya 3D ilustrasi**: kotak bersudut membulat (pinggiran bergradasi cahaya), header pin jantan, USB-C dan komponen SMD di ESP32, garis tepi gelap otomatis (satu shader bersama, mati di kualitas Rendah), animasi perakitan (komponen jatuh bergantian lalu kabel "tergambar"), kartu label bergaris putus-putus yang menunjuk komponen dan pin ESP32-nya (tombol **Label**), gelombang ultrasonik, cincin bunyi buzzer, kamera otomatis membingkai rangkaian.
+- **Tampilan**: hitam-putih modern (tema gelap hitam pekat, tema terang putih netral, tanpa krem), huruf Lexend, cincin tepi meja kerja dengan satu kilau monokrom yang beredar (berhenti bila pengguna memilih kurangi gerakan). Cahaya 3D netral bergaya ilustrasi isometrik: bagian atas paling terang, sisi kiri sedang, sisi kanan paling gelap, bergaris tepi tinta.
+- **Gaya 3D ilustrasi**: kotak bersudut membulat (pinggiran bergradasi cahaya), header pin jantan, USB-C dan komponen SMD di ESP32, garis tepi gelap otomatis (satu shader bersama, mati di kualitas Rendah), animasi perakitan (komponen jatuh bergantian lalu kabel "tergambar"), label pil bertitik warna (“● LED”, “● BREADBOARD”) bergaris putus-putus yang menunjuk komponen; komponen yang dipilih membuka kartu penjelasan beserta pin ESP32-nya, termasuk sambungan lewat breadboard (tombol **Label**), gelombang ultrasonik, cincin bunyi buzzer, kamera otomatis membingkai rangkaian.
 - **Suara**: efek suara disintesis WebAudio (tanpa berkas audio): komponen mendarat, kabel tersambung, hapus, jalankan/hentikan, error, misi selesai. Ikut tombol bisu.
-- **Dunia 3D**: Palang parkir, Mobil robot (gerak diferensial, tabrakan, sinar sensor), Rumah pintar (siang↔malam mengisi LDR, lampu ruangan ikut LED + PWM, bayangan), Lampu lalu lintas. Tombol reset skenario, screenshot PNG, ganti kamera.
-- **Template** (1 klik): LED berkedip, Tombol LED, Lampu lalu lintas, Palang pintu otomatis, Robot penghindar, Lampu pintar.
+- **Properti skenario** (kategori *Skenario*, menggantikan tab Dunia 3D): **Jalan & Mobil** (mobil terus lewat; berhenti di garis saat palang servo tertutup atau saat LED merah/kuning menyala), **Kotak Penghalang** (diam atau maju-mundur), **Siang & Malam** (matahari/bulan bergantian tiap 24 detik dan mengisi semua LDR). Sensor ultrasonik membaca jarak ke mobil/kotak di depannya (pancaran ±15°) secara otomatis.
+- **Template** (1 klik, LED dan resistor tertancap di breadboard): LED berkedip, Tombol LED, Lampu lalu lintas (+ mobil yang patuh lampu), Palang pintu otomatis (mobil datang → gelombang sensor → servo membuka palang), Robot penghindar (+ kotak bergerak), Lampu pintar (+ siang & malam), Motor stepper.
 - **Misi & gamifikasi**: 8 misi (Pemula/Menengah/Mahir) dengan langkah, cek otomatis dari keadaan simulasi, panel "Kenapa begitu?", poin, level, 7 lencana, streak harian. Onboarding 5 langkah (±60 detik).
-- **UI**: shadcn/ui (Radix) + Tailwind, design tokens CSS, tema **gelap modern sebagai bawaan**, tema terang krem-oranye bergaya buku panduan, satu warna aksen (oranye), panel bisa diubah ukuran/disembunyikan, palet perintah `Ctrl+K`, dialog bantuan, Framer Motion dengan `prefers-reduced-motion`, responsif (desktop, tablet, mobile mode lihat-dan-jalankan), kualitas 3D Rendah/Sedang/Tinggi, fallback ramah tanpa WebGL.
+- **UI**: shadcn/ui (Radix) + Tailwind, design tokens CSS, tema **gelap sebagai bawaan** dan tema terang putih, hitam-putih dengan aksen warna hanya untuk penanda, panel bisa diubah ukuran/disembunyikan, palet perintah `Ctrl+K`, dialog bantuan, Framer Motion dengan `prefers-reduced-motion`, responsif (desktop, tablet, mobile mode lihat-dan-jalankan), kualitas 3D Rendah/Sedang/Tinggi, fallback ramah tanpa WebGL.
 
 ## Shortcut
 
@@ -65,13 +65,12 @@ src/
   features/
     simulation/   types, solver (union-find + tegangan), schema (Zod, versi 1), session,
                   runtime/ (transform acorn, core worker, controller + watchdog, error ramah), store, StatusPanel
-    workbench/    parts/*.part.tsx (registry komponen), kanvas 3D, PartNode, PinMarker, WireMesh,
+    workbench/    parts/*.part.tsx (registry komponen + breadboard + properti skenario), kanvas 3D, PartNode, PinMarker, WireMesh,
                   store (undo/redo, autosave), templates, panel Pustaka/Properti/Koneksi
     editor/       CodeMirror, panel Kode, Serial, contoh kode
-    worlds/       GateWorld, RobotWorld, HomeWorld, TrafficWorld, WorldView
     missions/     data misi, pelacak observasi, poin/lencana/streak, onboarding
     ui/           komponen shadcn, shell (TopBar, StatusBar, palet perintah, bantuan, shortcut)
-  i18n/           id.ts (utama), en.ts (sebagian), useT()
+  i18n/           id.ts / en.ts (kunci useT()), en-ui.ts + domTranslate.ts (terjemahan Inggris seluruh tampilan)
 e2e/run.mjs       verifikasi Playwright
 ```
 
@@ -87,11 +86,16 @@ Buat satu file `src/features/workbench/parts/nama.part.tsx` yang `export default
 
 File dimuat otomatis lewat `import.meta.glob`; tidak perlu mendaftarkan di tempat lain. Tambahkan test di `solver.test.ts`.
 
-## Menambah skenario Dunia 3D
+## Menambah properti skenario
 
-1. Buat `src/features/worlds/NamaWorld.tsx`. Pakai `useWorldLink()` untuk membaca keadaan komponen (`first('servo')`, `ledByColor('red')`, `states`) dan `useSensorWriter()` untuk mengisi nilai sensor (mis. `write(dt, us.id, 'distance', cm)`).
-2. Tambahkan id ke `WorldId` (`simulation/types.ts`) dan ke enum di `simulation/schema.ts`.
-3. Daftarkan di `WORLDS` dan `WorldScene` pada `worlds/WorldView.tsx`.
+Properti skenario adalah komponen biasa tanpa pin dengan `category: 'prop'` (lihat `parts/road.part.tsx`, `box.part.tsx`, `sun.part.tsx`):
+
+- Benda yang harus terbaca sensor ultrasonik memanggil `useObstacle(setengahPanjang, setengahLebar)` dari `parts/scene.tsx` dan memasang `ref`-nya pada grup yang bergerak.
+- Untuk membaca keadaan rangkaian pakai `sceneLink.comps()` / `sceneLink.states()`; untuk mengisi nilai sensor pakai `writeInput(id, kunci, nilai)` (hanya menulis bila berubah).
+
+## Terjemahan Inggris
+
+Teks Indonesia tetap menjadi sumber. Saat bahasa = EN, `i18n/domTranslate.ts` mengganti setiap teks dan atribut (`title`, `aria-label`, `placeholder`) yang ada di kamus `i18n/en-ui.ts` (frasa utuh + pola berangka) dan mengembalikannya saat pindah ke ID. Kode program dan keluaran Serial dari program tidak diterjemahkan. Teks baru: tambahkan pasangannya ke `EN_TEXT` atau `EN_PATTERNS`.
 
 ## Keputusan default (dipilih tanpa bertanya)
 
@@ -104,9 +108,10 @@ File dimuat otomatis lewat `import.meta.glob`; tidak perlu mendaftarkan di tempa
 - Driver L298N: baterai motor 12V disimulasikan, pin 12V boleh kosong; GND wajib disatukan dengan ESP32.
 - Modul LDR: makin terang → nilai analogRead makin besar (sebagian modul asli kebalikannya).
 - "Bloom" LED dibuat dengan sprite aditif (hemat), bukan post-processing.
-- Dunia 3D memetakan komponen pertama dari jenisnya (servo pertama, ultrasonik pertama, LED berdasarkan warna/urutan).
+- Breadboard memakai jarak lubang 0,45 cm (komponen di simulator sedikit diperbesar agar mudah diklik); modul berpin 2,54 mm tidak ditancapkan agar pinnya tidak terhubung pendek.
+- Mobil di jalan berhenti untuk servo yang memakai lengan "palang parkir" (palang dianggap terbuka di atas 70°) atau untuk LED merah/kuning mana pun yang menyala.
 - Proyek baru pertama kali dibuka = template LED Berkedip agar siswa langsung bisa menekan Jalankan.
-- i18n: teks antarmuka utama memakai `useT()`; materi pelajaran (misi, deskripsi komponen, diagnosis) masih Bahasa Indonesia saja.
+- i18n: seluruh tampilan (antarmuka, misi, deskripsi komponen, diagnosis, pesan error) punya terjemahan Inggris; kode contoh dan komentar di dalamnya tetap Bahasa Indonesia.
 
 ## Keterbatasan yang jujur
 
@@ -117,5 +122,5 @@ File dimuat otomatis lewat `import.meta.glob`; tidak perlu mendaftarkan di tempa
 - Hanya satu ESP32; TX0/RX0 (GPIO 1/3) dipakai Serial dan ditolak di kode. Wi-Fi dan Bluetooth belum disimulasikan.
 - Model 3D, gaya, dan isi dibuat sendiri (terinspirasi gaya buku panduan bergambar), bukan salinan aset situs lain.
 - Mode mobile hanya untuk melihat dan menjalankan (pustaka komponen disembunyikan); seret-dan-lepas dari pustaka tidak bekerja di layar sentuh (pakai klik/tap).
-- Terjemahan Inggris baru mencakup antarmuka utama.
+- Terjemahan Inggris memakai kamus frasa: teks baru yang belum dimasukkan ke `en-ui.ts` tetap tampil dalam Bahasa Indonesia.
 - Uji e2e memakai WebGL perangkat lunak (SwiftShader), sehingga performa nyata di GPU sekolah belum diukur di sini.

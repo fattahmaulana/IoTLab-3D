@@ -10,7 +10,7 @@ const ELEV = Math.atan(1 / Math.SQRT2); // sudut isometrik sejati (35,26°)
 const DIST = 200; // jauh di belakang: kamera ortografis tidak memotong benda di sisi dekat
 const MIN_ZOOM = 12, MAX_ZOOM = 140;
 
-/** Satu rig per kanvas: meja kerja dan Dunia 3D punya posisi kamera sendiri-sendiri. */
+/** Rig kamera isometrik meja kerja. */
 const createRig = () => ({
   target: new THREE.Vector3(),
   az: Math.PI / 4,
@@ -42,7 +42,6 @@ const createRig = () => ({
 });
 export type Rig = ReturnType<typeof createRig>;
 export const camRig = createRig();
-export const worldRig = createRig();
 
 const isTyping = (e: KeyboardEvent) => {
   const t = e.target as HTMLElement | null;

@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import { toast } from 'sonner';
 import { useSimStore } from '@/features/simulation/store';
 import { useProjectStore } from '@/features/workbench/store';
-import type { WorldId } from '@/features/simulation/types';
 import { storage } from '@/lib/utils';
 import { missions, type Level } from './missions';
 import { emptyObservations, observe, observeSerial, type Observations } from './observe';
@@ -12,7 +11,6 @@ export const BADGES: Record<string, { title: string; desc: string; icon: string 
   'three-missions': { title: 'Perakit Andal', desc: 'Menyelesaikan 3 misi.', icon: '🔧' },
   'beginner': { title: 'Lulus Pemula', desc: 'Semua misi Pemula selesai.', icon: '🎓' },
   'safe-tech': { title: 'Teknisi Aman', desc: 'Menyelesaikan misi tanpa LED terbakar.', icon: '🛡️' },
-  'explorer': { title: 'Penjelajah Dunia', desc: 'Membuka keempat Dunia 3D.', icon: '🌍' },
   'streak3': { title: 'Rajin 3 Hari', desc: 'Belajar 3 hari berturut-turut.', icon: '🔥' },
   'master': { title: 'Insinyur Muda', desc: 'Semua misi selesai.', icon: '🏆' },
 };
@@ -26,7 +24,6 @@ interface Saved {
   badges: string[];
   streak: number;
   lastDay: string;
-  worlds: WorldId[];
   onboarded: boolean;
 }
 
@@ -35,7 +32,6 @@ interface GameState extends Saved {
   obs: Observations;
   justCompleted: string | null;
   start(id: string, loadStarter: boolean): void;
-  visitWorld(w: WorldId): void;
   finishOnboarding(): void;
   set(p: Partial<GameState>): void;
 }
@@ -46,7 +42,7 @@ const yesterday = () => new Date(Date.now() - 86400000).toLocaleDateString('sv')
 
 function loadSaved(): Saved {
   const s = storage.get<Partial<Saved>>(KEY, {});
-  const base: Saved = { points: 0, completed: [], badges: [], streak: 0, lastDay: '', worlds: [], onboarded: false, ...s };
+  const base: Saved = { points: 0, completed: [], badges: [], streak: 0, lastDay: '', onboarded: false, ...s };
   // Streak harian: lanjut bila kemarin aktif, mulai lagi dari 1 bila terputus. Tidak ada hukuman lain.
   if (base.lastDay !== today()) {
     base.streak = base.lastDay === yesterday() ? base.streak + 1 : 1;
@@ -64,12 +60,11 @@ function earnedBadges(s: Saved, safeRun: boolean, completedNow?: string): string
   if (all('Pemula')) b.add('beginner');
   if (all()) b.add('master');
   if (completedNow && safeRun) b.add('safe-tech');
-  if (s.worlds.length >= 4) b.add('explorer');
   if (s.streak >= 3) b.add('streak3');
   return [...b];
 }
 
-export const useGameStore = create<GameState>((set, get) => ({
+export const useGameStore = create<GameState>((set) => ({
   ...loadSaved(),
   activeId: null,
   obs: emptyObservations(),
@@ -83,11 +78,6 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
     set({ activeId: id, obs: emptyObservations(), justCompleted: null });
   },
-  visitWorld(w) {
-    if (get().worlds.includes(w)) return;
-    const worlds = [...get().worlds, w];
-    set({ worlds, badges: earnedBadges({ ...get(), worlds }, false) });
-  },
   finishOnboarding() {
     set({ onboarded: true });
   },
@@ -97,8 +87,8 @@ export const useGameStore = create<GameState>((set, get) => ({
 useGameStore.setState((s) => ({ badges: earnedBadges(s, false) }));
 
 useGameStore.subscribe((s) => {
-  const { points, completed, badges, streak, lastDay, worlds, onboarded } = s;
-  storage.set(KEY, { points, completed, badges, streak, lastDay, worlds, onboarded });
+  const { points, completed, badges, streak, lastDay, onboarded } = s;
+  storage.set(KEY, { points, completed, badges, streak, lastDay, onboarded });
 });
 
 function tryComplete() {

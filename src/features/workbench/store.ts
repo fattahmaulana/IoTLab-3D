@@ -2,9 +2,10 @@ import { create } from 'zustand';
 import { toast } from 'sonner';
 import { parseProject } from '@/features/simulation/schema';
 import { splitPinKey } from '@/features/simulation/pins';
-import type { PlacedComponent, Project, PropValue, WorldId } from '@/features/simulation/types';
+import type { PlacedComponent, Project, PropValue } from '@/features/simulation/types';
 import { storage, uid } from '@/lib/utils';
 import { getPart } from './parts';
+import { plugged, snapToBoard } from './parts/breadboard.part';
 import { cloneProject, templates } from './templates';
 import { autoWireColor } from './wireColor';
 
@@ -44,7 +45,6 @@ interface ProjectState {
   setProp(id: string, key: string, value: PropValue): void;
   setCode(code: string): void;
   setName(name: string): void;
-  setWorld(world: WorldId): void;
   loadProject(p: Project): void;
   select(s: Selection): void;
   undo(): void;
@@ -114,18 +114,28 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       toast.info('Satu proyek cukup satu ESP32', { description: 'Program hanya berjalan di satu papan.' });
       return null;
     }
-    const [fx, fz] = x === undefined || z === undefined ? freeSpot(project.components, def.size[0], def.size[2]) : [snap(x), snap(z)];
     const id = `${type.slice(0, 3)}${uid('')}`.slice(0, 14);
+    const [fx, fz] = x === undefined || z === undefined
+      ? freeSpot(project.components, def.size[0], def.size[2])
+      : snapToBoard(project.components, { id, type, x, z, rot: 0, props: {} }, x, z, getPart) ?? [snap(x), snap(z)];
     get().commit((p) => ({ ...p, components: [...p.components, { id, type, x: fx, z: fz, rot: 0, props: { ...def.defaultProps } }] }));
     set({ selected: { kind: 'comp', id } });
     return id;
   },
 
   moveComponent(id, x, z) {
-    get().commit(
-      (p) => ({ ...p, components: p.components.map((c) => (c.id === id ? { ...c, x: snap(x), z: snap(z) } : c)) }),
-      `move:${id}`,
-    );
+    get().commit((p) => {
+      const me = p.components.find((c) => c.id === id);
+      if (!me) return p;
+      // Komponen berkaki menempel ke lubang breadboard; breadboard membawa komponen yang tertancap di atasnya.
+      const [nx, nz] = snapToBoard(p.components, me, x, z, getPart) ?? [snap(x), snap(z)];
+      const riders = me.type === 'breadboard' ? new Set(plugged(p.components, me, getPart).map((c) => c.id)) : new Set<string>();
+      const dx = nx - me.x, dz = nz - me.z;
+      return {
+        ...p,
+        components: p.components.map((c) => (c.id === id ? { ...c, x: nx, z: nz } : riders.has(c.id) ? { ...c, x: c.x + dx, z: c.z + dz } : c)),
+      };
+    }, `move:${id}`);
   },
 
   setDragging(d) {
@@ -205,10 +215,6 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
   setName(name) {
     set((s) => ({ project: { ...s.project, name: name.slice(0, 80) } }));
-  },
-
-  setWorld(world) {
-    set((s) => ({ project: { ...s.project, world } }));
   },
 
   loadProject(p) {

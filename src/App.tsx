@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import { Panel, PanelGroup, PanelResizeHandle, type ImperativePanelHandle } from 'react-resizable-panels';
 import { Toaster } from 'sonner';
-import { Activity, BookOpen, Box, Code2, Globe2, Link2, Settings2, Target, Terminal } from 'lucide-react';
+import { Activity, BookOpen, Code2, Link2, Settings2, Target, Terminal } from 'lucide-react';
 import { CodePanel } from '@/features/editor/CodePanel';
 import { SerialPanel } from '@/features/editor/SerialPanel';
 import { MissionsPanel } from '@/features/missions/MissionsPanel';
@@ -26,12 +26,10 @@ import { camRig } from '@/features/workbench/CameraRig';
 import { StatusBar } from '@/features/ui/shell/StatusBar';
 import { TemplatesDialog } from '@/features/ui/shell/TemplatesDialog';
 import { TopBar } from '@/features/ui/shell/TopBar';
-import { useUiStore, type CenterTab, type LeftTab, type RightTab } from '@/features/ui/store';
+import { useUiStore, type LeftTab, type RightTab } from '@/features/ui/store';
 import { useT } from '@/i18n';
-import { useWorldUi } from '@/features/worlds/store';
 
 const WorkbenchCanvas = lazy(() => import('@/features/workbench/WorkbenchCanvas').then((m) => ({ default: m.WorkbenchCanvas })));
-const WorldView = lazy(() => import('@/features/worlds/WorldView').then((m) => ({ default: m.WorldView })));
 
 function CanvasLoading() {
   return (
@@ -43,25 +41,7 @@ function CanvasLoading() {
 }
 
 function Center() {
-  const t = useT();
-  const tab = useUiStore((s) => s.centerTab);
-  const set = useUiStore((s) => s.set);
-  return (
-    <Tabs value={tab} onValueChange={(v) => set({ centerTab: v as CenterTab })} className="flex h-full flex-col">
-      <div className="flex items-center border-b px-2 py-1.5">
-        <TabsList>
-          <TabsTrigger value="bench" data-testid="tab-bench"><Box /> {t('center.bench')}</TabsTrigger>
-          <TabsTrigger value="world" data-testid="tab-world"><Globe2 /> {t('center.world')}</TabsTrigger>
-        </TabsList>
-      </div>
-      <TabsContent value="bench" className="mt-0 min-h-0 flex-1">
-        <CanvasBoundary><Suspense fallback={<CanvasLoading />}><WorkbenchCanvas /></Suspense></CanvasBoundary>
-      </TabsContent>
-      <TabsContent value="world" className="mt-0 min-h-0 flex-1">
-        <CanvasBoundary><Suspense fallback={<CanvasLoading />}><WorldView /></Suspense></CanvasBoundary>
-      </TabsContent>
-    </Tabs>
-  );
+  return <CanvasBoundary><Suspense fallback={<CanvasLoading />}><WorkbenchCanvas /></Suspense></CanvasBoundary>;
 }
 
 function Left() {
@@ -141,7 +121,7 @@ export default function App() {
   useEffect(() => {
     if (!useGameStore.getState().onboarded) useUiStore.getState().set({ dialog: 'onboarding' });
     // Pegangan untuk test otomatis & debugging di konsol.
-    (window as unknown as Record<string, unknown>).__IOTLAB__ = { project: useProjectStore, sim: useSimStore, ui: useUiStore, game: useGameStore, world: useWorldUi, session, cam: camRig };
+    (window as unknown as Record<string, unknown>).__IOTLAB__ = { project: useProjectStore, sim: useSimStore, ui: useUiStore, game: useGameStore, session, cam: camRig };
   }, []);
 
   // Memilih komponen di meja langsung membuka tab Properti (kecuali sedang menulis kode).
