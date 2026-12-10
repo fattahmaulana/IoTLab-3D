@@ -6,7 +6,7 @@ import { Camera, ImageDown, Info, RotateCcw } from 'lucide-react';
 import type { WorldId } from '@/features/simulation/types';
 import { useGameStore } from '@/features/missions/store';
 import { useProjectStore } from '@/features/workbench/store';
-import { dprFor, SceneLights } from '@/features/workbench/SceneBase';
+import { dprFor, IllustrationStyle, SceneLights } from '@/features/workbench/SceneBase';
 import { Button } from '@/features/ui/components/button';
 import { Slider } from '@/features/ui/components/slider';
 import { Switch } from '@/features/ui/components/switch';
@@ -105,6 +105,7 @@ export function WorldView() {
           <Suspense fallback={null}>
             {world !== 'home' && <SceneLights quality={quality} contact={false} />}
             <WorldScene world={world} cam={cam} />
+            <IllustrationStyle quality={quality} />
           </Suspense>
           <OrbitControls makeDefault enableDamping maxPolarAngle={Math.PI / 2.05} minDistance={2} maxDistance={120} />
           <ScreenshotBridge name={world} />

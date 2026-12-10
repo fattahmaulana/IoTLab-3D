@@ -1,5 +1,5 @@
 import { getPart } from '@/features/workbench/parts';
-import { mcuPinNumber, pinKey } from './pins';
+import { ADC, VCC, mcuPinNumber, pinKey } from './pins';
 import type {
   Diagnostic, Driver, McuState, NetInfo, PartCtx, PartDef, PlacedComponent, Props, Readings, SimResult, Wire,
 } from './types';
@@ -100,7 +100,7 @@ export function solve(input: SolveInput): SimResult {
   }
   const netCount = rootToNet.size;
   for (const { c, def } of comps) {
-    if (c.type !== 'arduino') continue;
+    if (c.type !== 'esp32') continue;
     for (const p of def.pins) {
       const n = mcuPinNumber(p.id);
       if (n === null) continue;
@@ -127,7 +127,7 @@ export function solve(input: SolveInput): SimResult {
     }
   }
 
-  // 3) Hitung tegangan. Beberapa putaran karena sensor (potensiometer, LDR) bergantung pada daya dari Arduino.
+  // 3) Hitung tegangan. Beberapa putaran karena sensor (potensiometer, LDR) bergantung pada daya dari ESP32.
   let drivers: { net: number; d: Driver }[] = [];
   for (let pass = 0; pass < 3; pass++) {
     drivers = [];
@@ -238,7 +238,7 @@ function shortDiagnostics(nets: Record<number, NetInfo>, drivers: { net: number;
       level: 'error',
       title: 'Korsleting!',
       message: `Sumber tegangan berbeda tersambung langsung: ${[...new Set(parts)].join(' ↔ ')}. Arus mengalir sangat besar tanpa hambatan.`,
-      tip: 'Lepas kabel yang menyambung 5V/pin HIGH langsung ke GND. Selalu lewatkan arus melalui komponen (LED + resistor, dll).',
+      tip: 'Lepas kabel yang menyambung 3V3/VIN/pin HIGH langsung ke GND. Selalu lewatkan arus melalui komponen (LED + resistor, dll).',
     });
   }
   return out;
@@ -250,14 +250,15 @@ function fillReadings(
   pinNet: Record<string, number>,
   nets: Record<number, NetInfo>,
 ) {
-  const board = comps.find((x) => x.c.type === 'arduino');
+  const board = comps.find((x) => x.c.type === 'esp32');
   if (!board) return;
   for (const p of board.def.pins) {
     const n = mcuPinNumber(p.id);
     if (n === null) continue;
     const v = nets[pinNet[pinKey(board.c.id, p.id)]].v;
-    // Pin mengambang membaca nilai acak, seperti Arduino sungguhan.
-    r.digital[n] = v === null ? (Math.random() < 0.5 ? 0 : 1) : v >= 2.5 ? 1 : 0;
-    if (n >= 14) r.analog[n] = v === null ? 300 + Math.floor(Math.random() * 400) : Math.round(Math.min(5, Math.max(0, v)) / 5 * 1023);
+    // Pin mengambang membaca nilai acak, seperti papan sungguhan.
+    r.digital[n] = v === null ? (Math.random() < 0.5 ? 0 : 1) : v >= VCC / 2 ? 1 : 0;
+    // ADC 12-bit ESP32: 0–3,3V menjadi 0–4095.
+    if (ADC.includes(n)) r.analog[n] = v === null ? 1200 + Math.floor(Math.random() * 1600) : Math.round(Math.min(VCC, Math.max(0, v)) / VCC * 4095);
   }
 }

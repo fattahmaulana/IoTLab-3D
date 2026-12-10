@@ -1,7 +1,7 @@
 import { CircleDot, Cog, Cpu, Gauge, Lightbulb, Radar, RotateCw, Sun, Volume2, Waves, type LucideIcon } from 'lucide-react';
 
 export const PART_ICONS: Record<string, LucideIcon> = {
-  arduino: Cpu,
+  esp32: Cpu,
   led: Lightbulb,
   resistor: Waves,
   button: CircleDot,

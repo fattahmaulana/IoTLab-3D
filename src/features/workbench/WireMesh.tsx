@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Wire } from '@/features/simulation/types';
 import { hashString, wireCurve } from './geometry';
+import { OUTLINE, outlineGeo } from './parts/shared';
 
 const tipGeo = new THREE.CylinderGeometry(0.03, 0.03, 0.3, 8);
 const housingGeo = new THREE.BoxGeometry(0.2, 0.42, 0.2);
@@ -19,6 +20,8 @@ interface Props {
   b: THREE.Vector3;
   selected: boolean;
   flowing: boolean;
+  /** Detik sebelum animasi "kabel tergambar" dimulai; null = langsung utuh. */
+  drawDelay: number | null;
   onSelect(id: string): void;
 }
 
@@ -31,7 +34,7 @@ function End({ p }: { p: THREE.Vector3 }) {
   );
 }
 
-export const WireMesh = memo(function WireMesh({ wire, a, b, selected, flowing, onSelect }: Props) {
+export const WireMesh = memo(function WireMesh({ wire, a, b, selected, flowing, drawDelay, onSelect }: Props) {
   const [hover, setHover] = useState(false);
   // Hanya dibangun ulang bila ujung kabel benar-benar berpindah.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -39,9 +42,23 @@ export const WireMesh = memo(function WireMesh({ wire, a, b, selected, flowing, 
   const geo = useMemo(() => new THREE.TubeGeometry(curve, 48, 0.055, 8, false), [curve]);
   const hitGeo = useMemo(() => new THREE.TubeGeometry(curve, 24, 0.16, 6, false), [curve]);
   useEffect(() => () => { geo.dispose(); hitGeo.dispose(); }, [geo, hitGeo]);
+  const line = useMemo(() => outlineGeo(geo), [geo]);
   const dots = useRef<THREE.Group>(null);
+  const draw = useRef(drawDelay === null ? 1 : -drawDelay);
+  const ends = useRef<THREE.Group>(null);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, dt) => {
+    if (draw.current < 1) {
+      draw.current = Math.min(1, draw.current + dt / 0.45);
+      const k = Math.max(0, draw.current);
+      const eased = 1 - (1 - k) ** 3;
+      geo.setDrawRange(0, Math.floor((geo.index?.count ?? 0) * eased / 3) * 3);
+      line.setDrawRange(0, Math.floor((line.index?.count ?? 0) * eased / 3) * 3);
+      if (ends.current) ends.current.visible = k > 0;
+    } else if (geo.drawRange.count !== Infinity) {
+      geo.setDrawRange(0, Infinity);
+      line.setDrawRange(0, Infinity);
+    }
     if (!dots.current || !flowing) return;
     const t = clock.elapsedTime * 0.35;
     dots.current.children.forEach((m, i) => m.position.copy(curve.getPointAt((t + i / DOTS) % 1)));
@@ -49,11 +66,12 @@ export const WireMesh = memo(function WireMesh({ wire, a, b, selected, flowing, 
 
   return (
     <group>
-      <mesh geometry={geo} castShadow>
+      <mesh geometry={geo} castShadow userData={{ noOutline: true }}>
+        <mesh geometry={line} material={OUTLINE} raycast={() => null} userData={{ isOutline: true }} />
         <meshStandardMaterial
           color={wire.color}
           roughness={0.45}
-          emissive={selected ? '#7c7cf5' : hover ? '#555' : '#000'}
+          emissive={selected ? '#f59e0b' : hover ? '#555' : '#000'}
           emissiveIntensity={selected ? 0.8 : 0.4}
         />
       </mesh>
@@ -64,8 +82,10 @@ export const WireMesh = memo(function WireMesh({ wire, a, b, selected, flowing, 
         onPointerOver={(e) => { e.stopPropagation(); setHover(true); document.body.style.cursor = 'pointer'; }}
         onPointerOut={() => { setHover(false); document.body.style.cursor = ''; }}
       />
-      <End p={a} />
-      <End p={b} />
+      <group ref={ends} visible={draw.current > 0}>
+        <End p={a} />
+        <End p={b} />
+      </group>
       {flowing && (
         <group ref={dots}>
           {Array.from({ length: DOTS }, (_, i) => <mesh key={i} geometry={dotGeo} material={dotMat} />)}

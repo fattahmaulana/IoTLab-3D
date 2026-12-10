@@ -68,7 +68,7 @@ function stateLine(type: string, s: Record<string, unknown>): string {
     case 'potentiometer': case 'ldr': return s.ok ? 'Terhubung & dapat daya' : 'Belum dapat daya';
     case 'l298n': return `Motor kiri ${Math.round(Number(s.a ?? 0) * 100)}% · kanan ${Math.round(Number(s.b ?? 0) * 100)}%`;
     case 'resistor': return `${s.ohms} Ω`;
-    case 'arduino': return `LED L ${Number(s.led13) > 0.05 ? 'menyala' : 'mati'}`;
+    case 'esp32': return `LED biru (GPIO 2) ${Number(s.led2) > 0.05 ? 'menyala' : 'mati'}`;
     default: return '';
   }
 }
@@ -114,7 +114,7 @@ export function PropertiesPanel() {
                 style={{ background: c.hex }} />
             ))}
           </div>
-          <p className="mt-2 text-[11px] text-muted-foreground">Kebiasaan baik: merah untuk 5V, hitam untuk GND.</p>
+          <p className="mt-2 text-[11px] text-muted-foreground">Kebiasaan baik: merah untuk 3V3/VIN, hitam untuk GND.</p>
         </fieldset>
         <Button variant="destructive" size="sm" onClick={removeSelected}><Trash2 /> Hapus kabel</Button>
       </div>

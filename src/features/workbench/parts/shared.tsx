@@ -1,23 +1,60 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Diagnostic, NetInfo, PartCtx } from '@/features/simulation/types';
 
-/** Material dibagi antar komponen agar hemat memori GPU. */
+/** Material dibagi antar komponen agar hemat memori GPU. Gaya "clay": doff, sedikit metalik. */
 export const M = {
-  black: new THREE.MeshStandardMaterial({ color: '#1b1b1f', roughness: 0.55 }),
-  darkPlastic: new THREE.MeshStandardMaterial({ color: '#2a2a30', roughness: 0.45 }),
-  white: new THREE.MeshStandardMaterial({ color: '#f1f1ee', roughness: 0.4 }),
-  metal: new THREE.MeshStandardMaterial({ color: '#c9ccd2', roughness: 0.28, metalness: 1 }),
-  tin: new THREE.MeshStandardMaterial({ color: '#b8bcc4', roughness: 0.35, metalness: 0.9 }),
-  gold: new THREE.MeshStandardMaterial({ color: '#d8b25a', roughness: 0.3, metalness: 1 }),
-  teal: new THREE.MeshStandardMaterial({ color: '#0f7d86', roughness: 0.55 }),
-  bluePcb: new THREE.MeshStandardMaterial({ color: '#1d4fa3', roughness: 0.5 }),
-  redPcb: new THREE.MeshStandardMaterial({ color: '#b3262b', roughness: 0.5 }),
-  terminal: new THREE.MeshStandardMaterial({ color: '#2f6fd6', roughness: 0.4 }),
-  servoBlue: new THREE.MeshStandardMaterial({ color: '#2c5fcf', roughness: 0.35, transparent: true, opacity: 0.88 }),
-  beige: new THREE.MeshStandardMaterial({ color: '#d9c49a', roughness: 0.6 }),
+  black: new THREE.MeshStandardMaterial({ color: '#23252b', roughness: 0.7 }),
+  darkPlastic: new THREE.MeshStandardMaterial({ color: '#34363e', roughness: 0.6 }),
+  white: new THREE.MeshStandardMaterial({ color: '#f3f1ea', roughness: 0.55 }),
+  metal: new THREE.MeshStandardMaterial({ color: '#c9ced6', roughness: 0.38, metalness: 0.7 }),
+  tin: new THREE.MeshStandardMaterial({ color: '#c3c8cf', roughness: 0.4, metalness: 0.7 }),
+  gold: new THREE.MeshStandardMaterial({ color: '#e0b64f', roughness: 0.35, metalness: 0.8 }),
+  teal: new THREE.MeshStandardMaterial({ color: '#1b8a8f', roughness: 0.65 }),
+  bluePcb: new THREE.MeshStandardMaterial({ color: '#2a5bc4', roughness: 0.6 }),
+  redPcb: new THREE.MeshStandardMaterial({ color: '#d2453c', roughness: 0.6 }),
+  terminal: new THREE.MeshStandardMaterial({ color: '#3d7ee8', roughness: 0.5 }),
+  servoBlue: new THREE.MeshStandardMaterial({ color: '#3567dc', roughness: 0.45, transparent: true, opacity: 0.92 }),
+  beige: new THREE.MeshStandardMaterial({ color: '#e2cfa3', roughness: 0.7 }),
 };
+
+/**
+ * Garis tepi gaya ilustrasi (lihat IllustrationStyle): satu material bersama yang menebalkan sisi belakang mesh di ruang layar.
+ * Jauh lebih ringan dari post-processing; dimatikan di kualitas Rendah lewat OUTLINE.visible.
+ */
+export const OUTLINE = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  uniforms: { thickness: { value: 1.6 }, size: { value: new THREE.Vector2(1280, 800) }, color: { value: new THREE.Color('#0b0c10') } },
+  vertexShader: `
+    uniform float thickness; uniform vec2 size;
+    void main() {
+      vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      vec4 cn = projectionMatrix * vec4(normalize(normalMatrix * normal), 0.0);
+      vec2 dir = length(cn.xy) > 1e-5 ? normalize(cn.xy) : vec2(0.0);
+      clip.xy += dir * thickness / size * clip.w * 2.0;
+      gl_Position = clip;
+    }`,
+  fragmentShader: 'uniform vec3 color; void main() { gl_FragColor = vec4(color, 1.0); }',
+});
+
+const outlineCache = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+/** Geometri dengan normal halus (sudut digabung) agar garis tepi tidak bercelah di pojok. */
+export function outlineGeo(g: THREE.BufferGeometry) {
+  let o = outlineCache.get(g);
+  if (!o) {
+    const c = g.clone();
+    c.deleteAttribute('normal');
+    c.deleteAttribute('uv');
+    const merged = mergeVertices(c, 1e-4);
+    merged.computeVertexNormals();
+    outlineCache.set(g, merged);
+    g.addEventListener('dispose', () => merged.dispose());
+    o = merged;
+  }
+  return o;
+}
 
 export const G = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -28,15 +65,17 @@ export const G = {
 
 type V3 = [number, number, number];
 
-export function Box({ p, s, m, r }: { p: V3; s: V3; m: THREE.Material; r?: V3 }) {
-  return <mesh geometry={G.box} material={m} position={p} scale={s} rotation={r} castShadow receiveShadow />;
+export function Box({ p, s, m, r, outline = true }: { p: V3; s: V3; m: THREE.Material; r?: V3; outline?: boolean }) {
+  return (
+    <mesh geometry={G.box} material={m} position={p} scale={s} rotation={r} castShadow receiveShadow userData={{ noOutline: !outline }} />
+  );
 }
 
-export function Cyl({ p, r = 1, h, m, rot, seg8 }: { p: V3; r?: number; h: number; m: THREE.Material; rot?: V3; seg8?: boolean }) {
-  return <mesh geometry={seg8 ? G.cyl8 : G.cyl} material={m} position={p} scale={[r, h, r]} rotation={rot} castShadow />;
+export function Cyl({ p, r = 1, h, m, rot, seg8, outline = true }: { p: V3; r?: number; h: number; m: THREE.Material; rot?: V3; seg8?: boolean; outline?: boolean }) {
+  return <mesh geometry={seg8 ? G.cyl8 : G.cyl} material={m} position={p} scale={[r, h, r]} rotation={rot} castShadow userData={{ noOutline: !outline }} />;
 }
 
-/** Kaki logam lurus dari titik a ke titik b. */
+/** Kaki logam lurus dari titik a ke titik b (tanpa garis tepi agar tetap ramping). */
 export function Lead({ a, b, r = 0.025, m = M.tin }: { a: V3; b: V3; r?: number; m?: THREE.Material }) {
   const { pos, quat, len } = useMemo(() => {
     const va = new THREE.Vector3(...a);
@@ -45,7 +84,7 @@ export function Lead({ a, b, r = 0.025, m = M.tin }: { a: V3; b: V3; r?: number;
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
     return { pos: va.add(vb).multiplyScalar(0.5), quat: q, len: dir.length() };
   }, [a, b]);
-  return <mesh geometry={G.cyl8} material={m} position={pos} quaternion={quat} scale={[r, len, r]} castShadow />;
+  return <mesh geometry={G.cyl8} material={m} position={pos} quaternion={quat} scale={[r, len, r]} castShadow userData={{ noOutline: true }} />;
 }
 
 let glowTex: THREE.Texture | null = null;
@@ -100,7 +139,8 @@ export function useSmoothed(target: number, speed = 8) {
 
 // ---- Bantuan logika simulasi bersama ----
 
-export const isHigh = (n?: NetInfo) => !!n && n.v !== null && n.v >= 2.5;
+// Ambang logika ESP32 (3,3V): di atas ~1,6V terbaca HIGH.
+export const isHigh = (n?: NetInfo) => !!n && n.v !== null && n.v >= 1.6;
 export const isGround = (n?: NetInfo) => !!n && n.v !== null && n.v < 0.5;
 export const hasPower = (n?: NetInfo, min = 3) => !!n && n.v !== null && n.v >= min;
 
@@ -108,13 +148,13 @@ export function anyWired(c: PartCtx, pins: string[]) {
   return pins.some((p) => c.wired(p));
 }
 
-/** Cek daya sensor: VCC harus ~5V (atau 3.3V) dan GND harus 0V. */
+/** Cek daya sensor: VCC harus 3,3V atau 5V dan GND harus 0V. */
 export function powerCheck(c: PartCtx, vcc: string, gnd: string, what: string): { ok: boolean; diag?: Diagnostic } {
   const V = c.net(vcc);
   const N = c.net(gnd);
   if (hasPower(V) && isGround(N)) return { ok: true };
   const swapped = isGround(V) && hasPower(N);
-  const missing = [!hasPower(V) && `${vcc} belum ke 5V`, !isGround(N) && `${gnd} belum ke GND`].filter(Boolean).join(', ');
+  const missing = [!hasPower(V) && `${vcc} belum ke 3V3/VIN`, !isGround(N) && `${gnd} belum ke GND`].filter(Boolean).join(', ');
   return {
     ok: false,
     diag: {
@@ -122,9 +162,9 @@ export function powerCheck(c: PartCtx, vcc: string, gnd: string, what: string): 
       level: 'error',
       title: swapped ? `${c.label}: VCC dan GND tertukar` : `${c.label} belum dapat daya`,
       message: swapped
-        ? `Kabel ${vcc} tersambung ke GND dan ${gnd} ke 5V. ${what} tidak akan bekerja dan bisa rusak.`
+        ? `Kabel ${vcc} tersambung ke GND dan ${gnd} ke sumber listrik. ${what} tidak akan bekerja dan bisa rusak.`
         : `${what} butuh listrik untuk bekerja (${missing}).`,
-      tip: `Sambungkan ${vcc} ke pin 5V Arduino dan ${gnd} ke pin GND Arduino.`,
+      tip: `Sambungkan ${vcc} ke pin 3V3 (atau VIN untuk modul 5V) dan ${gnd} ke pin GND ESP32.`,
       compId: c.id,
     },
   };

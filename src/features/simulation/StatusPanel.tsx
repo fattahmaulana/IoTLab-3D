@@ -34,7 +34,7 @@ export function StatusPanel() {
   const labels = labelComponents(comps);
   const pins = session.controller.pins;
   const order = { error: 0, warning: 1, info: 2 };
-  const uno = comps.find((c) => c.type === 'arduino');
+  const uno = comps.find((c) => c.type === 'esp32');
   // Hanya pin analog yang benar-benar mendapat tegangan (pin mengambang nilainya acak).
   const analog = Object.entries(result.readings.analog).filter(([n]) => result.nets[result.pinNet[`${uno?.id}:${mcuPinName(Number(n))}`]]?.v != null);
   const diags = [...result.diagnostics].sort((a, b) => order[a.level] - order[b.level]);
@@ -71,7 +71,7 @@ export function StatusPanel() {
         </table>
       </section>
       <section aria-labelledby="pins-h">
-        <h3 id="pins-h" className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Pin Arduino</h3>
+        <h3 id="pins-h" className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Pin ESP32</h3>
         {Object.keys(pins).length === 0 ? (
           <p className="text-xs text-muted-foreground">{status === 'running' ? 'Program belum mengatur pin apa pun.' : 'Jalankan program untuk melihat nilai pin.'}</p>
         ) : (

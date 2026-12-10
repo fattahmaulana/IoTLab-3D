@@ -1,19 +1,23 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Grid, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
-import { Cable, MousePointerClick } from 'lucide-react';
+import { Cable, MousePointerClick, Tag } from 'lucide-react';
+import { prefersReducedMotion } from '@/lib/utils';
+import { sfx } from '@/features/ui/sfx';
 import { useSimStore } from '@/features/simulation/store';
 import type { Props } from '@/features/simulation/types';
 import { useUiStore } from '@/features/ui/store';
 import { getPart } from './parts';
 import { PartNode } from './PartNode';
 import { WireMesh } from './WireMesh';
-import { dprFor, SceneLights } from './SceneBase';
+import { dprFor, IllustrationStyle, SceneLights } from './SceneBase';
+import { Callouts } from './Callouts';
 import { pinPosByKey } from './geometry';
 import { useProjectStore } from './store';
 
-const HOME_CAM = new THREE.Vector3(1.5, 14, 13.5);
+// Sudut tiga-perempat (mirip isometrik) agar papan dan kabel terlihat seperti ilustrasi.
+const HOME_CAM = new THREE.Vector3(7, 11, 11);
 const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
 /** Titik di meja (y=0) di bawah koordinat layar; dipakai untuk drag-and-drop dari pustaka. */
@@ -28,14 +32,24 @@ function Bridge() {
       ray.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), camera);
       return ray.ray.intersectPlane(plane, new THREE.Vector3());
     };
+    // Bingkai kamera ke semua komponen: titik tengah + jarak sesuai lebar rangkaian.
     const reset = () => {
-      camera.position.copy(HOME_CAM);
+      const comps = useProjectStore.getState().project.components;
+      const xs = comps.map((c) => c.x), zs = comps.map((c) => c.z);
+      const cx = comps.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : 0;
+      const cz = comps.length ? (Math.min(...zs) + Math.max(...zs)) / 2 : 0;
+      const span = comps.length ? Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) : 0;
+      const aspect = (camera as THREE.PerspectiveCamera).aspect || 1.5;
+      const k = Math.max(1, (span + 7) / 12) * Math.max(1, 1.3 / aspect);
+      camera.position.set(cx + HOME_CAM.x * k, HOME_CAM.y * k, cz + HOME_CAM.z * k);
       const c = controls as unknown as { target: THREE.Vector3; update(): void } | null;
-      c?.target.set(0, 0, 0);
+      c?.target.set(cx, 0, cz);
       c?.update();
     };
+    reset();
+    const off = useProjectStore.subscribe((s, prev) => { if (s.loadTick !== prev.loadTick) reset(); });
     window.addEventListener('iotlab:camera-reset', reset);
-    return () => { tableHit.current = null; window.removeEventListener('iotlab:camera-reset', reset); };
+    return () => { tableHit.current = null; off(); window.removeEventListener('iotlab:camera-reset', reset); };
   }, [camera, gl, controls]);
   return null;
 }
@@ -50,17 +64,17 @@ function Table({ dark, onClick }: { dark: boolean; onClick(): void }) {
         onPointerMove={(e) => { previewTarget.copy(e.point); }}
       >
         <boxGeometry args={[84, 1.2, 56]} />
-        <meshStandardMaterial color={dark ? '#23252e' : '#e6e8ee'} roughness={0.85} />
+        <meshStandardMaterial color={dark ? '#16181e' : '#e6e8ee'} roughness={0.9} />
       </mesh>
       <Grid
         position={[0, 0.006, 0]}
         args={[82, 54]}
         cellSize={1}
         cellThickness={0.6}
-        cellColor={dark ? '#30323d' : '#d2d5de'}
+        cellColor={dark ? '#23262f' : '#d2d5de'}
         sectionSize={5}
         sectionThickness={1}
-        sectionColor={dark ? '#41445a' : '#b9bdcc'}
+        sectionColor={dark ? '#343947' : '#b9bdcc'}
         fadeDistance={110}
         fadeStrength={1.2}
       />
@@ -73,7 +87,7 @@ const previewTarget = new THREE.Vector3();
 function WirePreview({ start }: { start: THREE.Vector3 | null }) {
   const line = useMemo(() => {
     const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
-    return new THREE.Line(g, new THREE.LineDashedMaterial({ color: '#7c7cf5', dashSize: 0.3, gapSize: 0.2, toneMapped: false }));
+    return new THREE.Line(g, new THREE.LineDashedMaterial({ color: '#f59e0b', dashSize: 0.3, gapSize: 0.2, toneMapped: false }));
   }, []);
   useEffect(() => () => line.geometry.dispose(), [line]);
   useFrame(() => {
@@ -88,7 +102,7 @@ function WirePreview({ start }: { start: THREE.Vector3 | null }) {
   return <primitive object={line} />;
 }
 
-function Scene() {
+function Scene({ callouts }: { callouts: boolean }) {
   const quality = useUiStore((s) => s.quality);
   const dark = useUiStore((s) => s.theme === 'dark');
   const project = useProjectStore((s) => s.project);
@@ -98,6 +112,13 @@ function Scene() {
   const result = useSimStore((s) => s.result);
   const showFlow = useSimStore((s) => s.showFlow);
   const inputs = useSimStore((s) => s.inputsView);
+  const loadTick = useProjectStore((s) => s.loadTick);
+  // Komponen "jatuh" bergantian saat proyek dimuat; komponen baru jatuh sendiri.
+  const load = useRef({ tick: 0, at: 0 });
+  if (load.current.tick !== loadTick) load.current = { tick: loadTick, at: performance.now() };
+  const motion = !prefersReducedMotion();
+  const assembling = motion && performance.now() - load.current.at < 400;
+  const n = project.components.length;
   const actions = useProjectStore.getState();
 
   const onSelect = useCallback((id: string) => actions.select({ kind: 'comp', id }), [actions]);
@@ -108,16 +129,17 @@ function Scene() {
 
   return (
     <>
-      <color attach="background" args={[dark ? '#14151b' : '#eef0f5']} />
-      <fog attach="fog" args={[dark ? '#14151b' : '#eef0f5', 70, 140]} />
+      <color attach="background" args={[dark ? '#0c0d11' : '#eef0f5']} />
+      <fog attach="fog" args={[dark ? '#0c0d11' : '#eef0f5', 60, 130]} />
       <SceneLights quality={quality} />
+      <IllustrationStyle quality={quality} />
       <Table dark={dark} onClick={() => (wireStart ? actions.cancelWire() : actions.select(null))} />
-      {project.components.map((c) => {
+      {project.components.map((c, i) => {
         const def = getPart(c.type);
         if (!def) return null;
         return (
           <PartNode
-            key={c.id}
+            key={`${loadTick}:${c.id}`}
             comp={c}
             def={def}
             props={{ ...def.defaultProps, ...c.props, ...inputs[c.id] }}
@@ -129,26 +151,30 @@ function Scene() {
             onDrag={actions.setDragging}
             onPin={actions.clickPin}
             onInteract={onInteract}
+            dropDelay={motion ? (assembling ? i * 0.12 : 0) : null}
+            onLand={sfx.pop}
           />
         );
       })}
-      {project.wires.map((w) => {
+      {project.wires.map((w, j) => {
         const a = pinPosByKey(project.components, w.from);
         const b = pinPosByKey(project.components, w.to);
         if (!a || !b) return null;
         return (
           <WireMesh
-            key={w.id}
+            key={`${loadTick}:${w.id}`}
             wire={w}
             a={a}
             b={b}
             selected={selected?.kind === 'wire' && selected.id === w.id}
             flowing={showFlow && active.has(result.pinNet[w.from])}
             onSelect={onSelectWire}
+            drawDelay={motion ? (assembling ? n * 0.12 + 0.35 + j * 0.09 : 0) : null}
           />
         );
       })}
       <WirePreview start={startPos} />
+      {callouts && !dragging && !wireStart && <Callouts comps={project.components} wires={project.wires} />}
       <OrbitControls makeDefault enabled={!dragging} enableDamping dampingFactor={0.12} maxPolarAngle={Math.PI / 2.15} minDistance={4} maxDistance={95} />
       <Bridge />
     </>
@@ -160,6 +186,7 @@ export function WorkbenchCanvas() {
   const wireStart = useProjectStore((s) => s.wireStart);
   const empty = useProjectStore((s) => s.project.components.length === 0);
   const wrap = useRef<HTMLDivElement>(null);
+  const [callouts, setCallouts] = useState(true);
 
   const onDrop = (e: React.DragEvent) => {
     const type = e.dataTransfer.getData('application/x-iotlab-part');
@@ -186,9 +213,17 @@ export function WorkbenchCanvas() {
         data-testid="bench-canvas"
       >
         <Suspense fallback={null}>
-          <Scene />
+          <Scene callouts={callouts} />
         </Suspense>
       </Canvas>
+      <button
+        type="button"
+        onClick={() => setCallouts((v) => !v)}
+        aria-pressed={callouts}
+        className="absolute right-3 top-3 flex items-center gap-1.5 rounded-full border bg-background/85 px-3 py-1.5 text-xs font-medium shadow-sm backdrop-blur transition-colors hover:bg-accent aria-pressed:text-primary"
+      >
+        <Tag className="h-3.5 w-3.5" /> Label
+      </button>
       {wireStart && (
         <div className="pointer-events-none absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-2 rounded-full border bg-background/90 px-3 py-1.5 text-xs font-medium shadow-md backdrop-blur" role="status">
           <Cable className="h-3.5 w-3.5 text-primary" /> Klik pin tujuan untuk menyambung kabel · <kbd className="rounded bg-muted px-1 font-mono">Esc</kbd> batal

@@ -7,7 +7,10 @@
 export type Post = (msg: any) => void;
 
 export function runtimeCore(post: Post) {
-  const PWM = [3, 5, 6, 9, 10, 11];
+  // Disalin dari pins.ts karena fungsi ini dijalankan terpisah di Worker.
+  const GPIO = [2, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 39];
+  const INPUT_ONLY = [34, 35, 36, 39];
+  const ADC = [2, 4, 12, 13, 14, 15, 25, 26, 27, 32, 33, 34, 35, 36, 39];
   const STOP = { stop: true };
   let speed = 1;
   let paused = false;
@@ -32,8 +35,8 @@ export function runtimeCore(post: Post) {
 
   function pinNum(p: unknown, fn: string) {
     const n = Number(p);
-    if (!Number.isInteger(n) || n < 0 || n > 19) throw fail(`${fn}: pin ${String(p)} tidak ada. Pakai angka 2–13 atau A0–A5.`);
-    if (n < 2) warnOnce(`serialpin${n}`, `Pin ${n} dipakai untuk Serial (USB). Sebaiknya pakai pin 2–13.`);
+    if (n === 1 || n === 3) throw fail(`${fn}: GPIO ${n} dipakai Serial (USB) untuk Serial Monitor. Pilih pin lain, misalnya 4, 5, 18, atau 23.`);
+    if (!GPIO.includes(n)) throw fail(`${fn}: GPIO ${String(p)} tidak ada di ESP32 DevKit. Pakai nomor yang tertulis di papan, misalnya 2, 4, 5, 13, 18, 23, 25–27, 32–35.`);
     return n;
   }
   function setPin(n: number, patch: Partial<(typeof pins)[number]>) {
@@ -62,11 +65,13 @@ export function runtimeCore(post: Post) {
   }
 
   const api: Record<string, unknown> = {
-    HIGH: 1, LOW: 0, OUTPUT: 'OUTPUT', INPUT: 'INPUT', INPUT_PULLUP: 'INPUT_PULLUP', LED_BUILTIN: 13,
-    A0: 14, A1: 15, A2: 16, A3: 17, A4: 18, A5: 19,
+    HIGH: 1, LOW: 0, OUTPUT: 'OUTPUT', INPUT: 'INPUT', INPUT_PULLUP: 'INPUT_PULLUP', LED_BUILTIN: 2,
     pinMode(p: unknown, mode: unknown) {
       const n = pinNum(p, 'pinMode');
       if (mode !== 'OUTPUT' && mode !== 'INPUT' && mode !== 'INPUT_PULLUP') throw fail('pinMode: mode harus OUTPUT, INPUT, atau INPUT_PULLUP.');
+      if (INPUT_ONLY.includes(n) && mode !== 'INPUT') {
+        throw fail(`pinMode: GPIO ${n} hanya bisa INPUT (GPIO 34–39 tidak bisa OUTPUT dan tidak punya pull-up). Pakai pin lain, misalnya 4, 5, atau 23.`);
+      }
       setPin(n, { mode: mode as string, ...(mode !== 'OUTPUT' ? { value: 0, duty: 0 } : {}) });
     },
     digitalWrite(p: unknown, v: unknown) {
@@ -87,17 +92,12 @@ export function runtimeCore(post: Post) {
     analogWrite(p: unknown, v: unknown) {
       const n = pinNum(p, 'analogWrite');
       const x = Math.max(0, Math.min(255, Math.round(Number(v) || 0)));
-      if (!PWM.includes(n)) {
-        warnOnce(`pwm${n}`, `Pin ${n} bukan pin PWM (~). analogWrite hanya bisa ON/OFF di sini. Pakai pin 3, 5, 6, 9, 10, atau 11.`);
-        setPin(n, { mode: 'OUTPUT', value: x >= 128 ? 1 : 0, duty: x >= 128 ? 1 : 0, tone: 0 });
-        return;
-      }
+      if (INPUT_ONLY.includes(n)) throw fail(`analogWrite: GPIO ${n} hanya bisa INPUT. Pakai pin keluaran, misalnya 4, 5, atau 23.`);
       setPin(n, { mode: 'OUTPUT', value: x >= 128 ? 1 : 0, duty: x / 255, tone: 0 });
     },
     analogRead(p: unknown) {
-      let n = Number(p);
-      if (n >= 0 && n <= 5) n += 14;
-      if (!(n >= 14 && n <= 19)) throw fail(`analogRead: ${String(p)} bukan pin analog. Pakai A0–A5.`);
+      const n = Number(p);
+      if (!ADC.includes(n)) throw fail(`analogRead: GPIO ${String(p)} tidak bisa membaca analog. Pakai GPIO 32, 33, 34, 35, 36, atau 39.`);
       return inputs.analog[n] ?? 0;
     },
     delay,

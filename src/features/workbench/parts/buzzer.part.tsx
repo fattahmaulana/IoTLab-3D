@@ -36,7 +36,7 @@ const buzzer: PartDef = {
   description: 'Pengeras bunyi kecil. Pakai tone(pin, frekuensi) untuk nada, atau digitalWrite HIGH untuk bunyi bip.',
   keywords: ['suara', 'bunyi', 'speaker', 'alarm'],
   pins: [
-    { id: '+', label: 'Plus (+)', role: 'digital', desc: 'Sambungkan ke pin Arduino (sinyal bunyi).', pos: [0.45, 0.12, 0.8] },
+    { id: '+', label: 'Plus (+)', role: 'digital', desc: 'Sambungkan ke GPIO ESP32 (sinyal bunyi).', pos: [0.45, 0.12, 0.8] },
     { id: '-', label: 'Minus (−)', role: 'gnd', desc: 'Sambungkan ke GND.', pos: [-0.45, 0.12, 0.8] },
   ],
   size: [1.3, 1.2, 1.8],

@@ -59,7 +59,7 @@ const servo: PartDef = {
   keywords: ['motor', 'sudut', 'palang', 'servo'],
   pins: [
     { id: 'GND', label: 'GND (cokelat)', role: 'gnd', desc: 'Kabel cokelat: ke GND.', pos: [CONN_X, 0.15, -0.254] },
-    { id: 'VCC', label: 'VCC (merah)', role: 'power', desc: 'Kabel merah: ke 5V.', pos: [CONN_X, 0.15, 0] },
+    { id: 'VCC', label: 'VCC (merah)', role: 'power', desc: 'Kabel merah: ke VIN (5V).', pos: [CONN_X, 0.15, 0] },
     { id: 'SIG', label: 'Sinyal (oranye)', role: 'digital', desc: 'Kabel oranye: ke pin yang dipakai servo.attach(pin).', pos: [CONN_X, 0.15, 0.254] },
   ],
   size: [4.2, 3, 3.6],
@@ -77,7 +77,7 @@ const servo: PartDef = {
         id: `nosig:${c.id}`, level: 'warning', compId: c.id,
         title: `${c.label} tanpa sinyal`,
         message: 'Servo sudah dapat daya, tapi kabel sinyalnya (oranye) belum menerima perintah sudut.',
-        tip: 'Sambungkan SIG ke pin Arduino (mis. D9) dan di kode tulis: servo.attach(9); servo.write(90);',
+        tip: 'Sambungkan SIG ke GPIO ESP32 (mis. D13) dan di kode tulis: servo.attach(13); servo.write(90);',
       });
     }
     const ok = power.ok && signal !== null;

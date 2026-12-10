@@ -18,16 +18,16 @@ function build(name: string, world: WorldId, components: PlacedComponent[], link
 }
 
 /** LED + resistor di sebelah kanan, anoda menghadap resistor. */
-const ledPair = (n: string, pin: string, color: string, x: number, z: number, gnd = 'uno:GND') => ({
+const ledPair = (n: string, pin: string, color: string, x: number, z: number, gnd = 'esp:GND') => ({
   comps: [c(`r${n}`, 'resistor', x, z, 0, { ohms: 220 }), c(`led${n}`, 'led', x + 2.6, z, 2, { color })],
-  links: [[`uno:${pin}`, `r${n}:1`], [`r${n}:2`, `led${n}:A`], [`led${n}:K`, gnd]] as [string, string][],
+  links: [[`esp:${pin}`, `r${n}:1`], [`r${n}:2`, `led${n}:A`], [`led${n}:K`, gnd]] as [string, string][],
 });
 
-const blink = ledPair('1', 'D13', 'red', 0.5, -6);
-const btnLed = ledPair('1', 'D13', 'green', 0.5, -6);
-const tl = [ledPair('M', 'D12', 'red', 1, -6), ledPair('K', 'D11', 'yellow', 1, -8.5), ledPair('H', 'D10', 'green', 1, -11)];
-const gateLeds = [ledPair('M', 'D12', 'red', 4, -7, 'uno:GND3'), ledPair('H', 'D11', 'green', 4, -9.5, 'uno:GND3')];
-const lamp = ledPair('1', 'D9', 'yellow', 1, -6);
+const blink = ledPair('1', 'G2', 'red', 0.5, -6);
+const btnLed = ledPair('1', 'G2', 'green', 0.5, -6);
+const tl = [ledPair('M', 'G25', 'red', 1, -6), ledPair('K', 'G26', 'yellow', 1, -8.5), ledPair('H', 'G27', 'green', 1, -11)];
+const gateLeds = [ledPair('M', 'G25', 'red', 4, -7), ledPair('H', 'G26', 'green', 4, -9.5)];
+const lamp = ledPair('1', 'G23', 'yellow', 1, -6);
 
 export const EMPTY_CODE = `
 function setup() {
@@ -46,12 +46,12 @@ export const templates: Template[] = [
     level: 'Pemula',
     description: 'Program "Halo Dunia" elektronika: LED menyala dan mati setiap 1 detik.',
     world: 'home',
-    project: build('LED Berkedip', 'home', [c('uno', 'arduino', 0, 0), ...blink.comps], blink.links, `
+    project: build('LED Berkedip', 'home', [c('esp', 'esp32', 0, 0), ...blink.comps], blink.links, `
 // LED berkedip setiap 1 detik
-const LED = 13;
+const LED = 2; // GPIO 2: LED luar + LED biru di papan
 
 function setup() {
-  pinMode(LED, OUTPUT);   // pin 13 sebagai keluaran
+  pinMode(LED, OUTPUT);   // GPIO 2 sebagai keluaran
 }
 
 function loop() {
@@ -68,12 +68,12 @@ function loop() {
     level: 'Pemula',
     description: 'Tekan tombol, LED menyala. Memakai INPUT_PULLUP sehingga tidak perlu resistor tambahan untuk tombol.',
     world: 'home',
-    project: build('Tombol LED', 'home', [c('uno', 'arduino', 0, 0), c('btn1', 'button', -3, -6), ...btnLed.comps], [
-      ['uno:D2', 'btn1:2'], ['btn1:1', 'uno:GND'], ...btnLed.links,
+    project: build('Tombol LED', 'home', [c('esp', 'esp32', 0, 0), c('btn1', 'button', -3, -6), ...btnLed.comps], [
+      ['esp:G4', 'btn1:2'], ['btn1:1', 'esp:GND'], ...btnLed.links,
     ], `
-// Tombol di pin 2, LED di pin 13
-const TOMBOL = 2;
-const LED = 13;
+// Tombol di GPIO 4, LED di GPIO 2
+const TOMBOL = 4;
+const LED = 2;
 
 function setup() {
   pinMode(TOMBOL, INPUT_PULLUP); // tidak ditekan = HIGH, ditekan = LOW
@@ -96,16 +96,16 @@ function loop() {
     level: 'Menengah',
     description: 'Tiga LED bergantian: merah, hijau, kuning — seperti di perempatan jalan.',
     world: 'traffic',
-    project: build('Lampu Lalu Lintas', 'traffic', [c('uno', 'arduino', 0, 0), ...tl.flatMap((x) => x.comps)], tl.flatMap((x) => x.links), `
-const MERAH = 12;
-const KUNING = 11;
-const HIJAU = 10;
+    project: build('Lampu Lalu Lintas', 'traffic', [c('esp', 'esp32', 0, 0), ...tl.flatMap((x) => x.comps)], tl.flatMap((x) => x.links), `
+const MERAH = 25;
+const KUNING = 26;
+const HIJAU = 27;
 
 function setup() {
   pinMode(MERAH, OUTPUT);
   pinMode(KUNING, OUTPUT);
   pinMode(HIJAU, OUTPUT);
-  Serial.begin(9600);
+  Serial.begin(115200);
 }
 
 function nyala(pin, lama) {
@@ -133,26 +133,26 @@ function loop() {
     description: 'Sensor ultrasonik mendeteksi mobil, servo membuka palang, lampu hijau menyala.',
     world: 'gate',
     project: build('Palang Pintu Otomatis', 'gate', [
-      c('uno', 'arduino', 0, 0), c('us1', 'ultrasonic', -2, -7, 0, { distance: 150 }), c('sv1', 'servo', -7, 7),
+      c('esp', 'esp32', 0, 0), c('us1', 'ultrasonic', -2, -7, 0, { distance: 150 }), c('sv1', 'servo', -7, 7),
       ...gateLeds.flatMap((x) => x.comps),
     ], [
-      ['us1:VCC', 'uno:5V'], ['us1:GND', 'uno:GND'], ['us1:TRIG', 'uno:D7'], ['us1:ECHO', 'uno:D6'],
-      ['sv1:VCC', 'uno:5V'], ['sv1:GND', 'uno:GND2'], ['sv1:SIG', 'uno:D9'],
+      ['us1:VCC', 'esp:VIN'], ['us1:GND', 'esp:GND'], ['us1:TRIG', 'esp:G5'], ['us1:ECHO', 'esp:G18'],
+      ['sv1:VCC', 'esp:VIN'], ['sv1:GND', 'esp:GND2'], ['sv1:SIG', 'esp:G13'],
       ...gateLeds.flatMap((x) => x.links),
     ], `
 // Palang parkir: buka jika ada mobil < 30 cm
-const TRIG = 7;
-const ECHO = 6;
-const MERAH = 12;
-const HIJAU = 11;
+const TRIG = 5;
+const ECHO = 18;
+const MERAH = 25;
+const HIJAU = 26;
 let palang = new Servo();
 
 function setup() {
   pinMode(MERAH, OUTPUT);
   pinMode(HIJAU, OUTPUT);
-  palang.attach(9);
+  palang.attach(13);
   tutup();
-  Serial.begin(9600);
+  Serial.begin(115200);
 }
 
 function buka() {
@@ -187,22 +187,22 @@ function loop() {
     description: 'Robot maju terus; jika ada halangan dekat, mundur lalu belok.',
     world: 'robot',
     project: build('Robot Penghindar', 'robot', [
-      c('uno', 'arduino', 0, 0), c('us1', 'ultrasonic', -2, -7, 0, { distance: 150 }), c('drv', 'l298n', 2, 8.5, 2),
+      c('esp', 'esp32', 0, 0), c('us1', 'ultrasonic', -2, -7, 0, { distance: 150 }), c('drv', 'l298n', 2, 8.5, 2),
     ], [
-      ['us1:VCC', 'uno:5V'], ['us1:GND', 'uno:GND'], ['us1:TRIG', 'uno:D7'], ['us1:ECHO', 'uno:D8'],
-      ['drv:GND', 'uno:GND2'], ['drv:IN1', 'uno:D5'], ['drv:IN2', 'uno:D6'], ['drv:IN3', 'uno:D10'], ['drv:IN4', 'uno:D11'],
+      ['us1:VCC', 'esp:VIN'], ['us1:GND', 'esp:GND'], ['us1:TRIG', 'esp:G5'], ['us1:ECHO', 'esp:G18'],
+      ['drv:GND', 'esp:GND2'], ['drv:IN1', 'esp:G27'], ['drv:IN2', 'esp:G26'], ['drv:IN3', 'esp:G25'], ['drv:IN4', 'esp:G33'],
     ], `
 // Robot penghindar halangan
-const TRIG = 7;
-const ECHO = 8;
-const IN1 = 5, IN2 = 6, IN3 = 10, IN4 = 11;
+const TRIG = 5;
+const ECHO = 18;
+const IN1 = 27, IN2 = 26, IN3 = 25, IN4 = 33;
 
 function setup() {
   pinMode(IN1, OUTPUT);
   pinMode(IN2, OUTPUT);
   pinMode(IN3, OUTPUT);
   pinMode(IN4, OUTPUT);
-  Serial.begin(9600);
+  Serial.begin(115200);
 }
 
 function motor(kiriMaju, kiriMundur, kananMaju, kananMundur) {
@@ -233,20 +233,20 @@ function loop() {
     level: 'Menengah',
     description: 'Makin gelap di luar, makin terang lampunya. Memakai sensor cahaya dan PWM.',
     world: 'home',
-    project: build('Lampu Pintar', 'home', [c('uno', 'arduino', 0, 0), c('ldr1', 'ldr', -5, 7), ...lamp.comps], [
-      ['ldr1:VCC', 'uno:5V'], ['ldr1:GND', 'uno:GND2'], ['ldr1:AO', 'uno:A0'], ...lamp.links,
+    project: build('Lampu Pintar', 'home', [c('esp', 'esp32', 0, 0), c('ldr1', 'ldr', -5, 7), ...lamp.comps], [
+      ['ldr1:VCC', 'esp:3V3'], ['ldr1:GND', 'esp:GND2'], ['ldr1:AO', 'esp:G34'], ...lamp.links,
     ], `
 // Lampu pintar: redup saat siang, terang saat malam
-const LAMPU = 9; // pin PWM (~)
+const LAMPU = 23; // semua pin keluaran ESP32 bisa PWM
 
 function setup() {
   pinMode(LAMPU, OUTPUT);
-  Serial.begin(9600);
+  Serial.begin(115200);
 }
 
 function loop() {
-  let cahaya = analogRead(A0);              // 0 (gelap) .. 1023 (terang)
-  let terang = map(cahaya, 0, 1023, 255, 0); // dibalik: gelap -> lampu terang
+  let cahaya = analogRead(34);               // 0 (gelap) .. 4095 (terang)
+  let terang = map(cahaya, 0, 4095, 255, 0); // dibalik: gelap -> lampu terang
   analogWrite(LAMPU, terang);
   Serial.println("Cahaya: " + cahaya + "  Lampu: " + terang);
   delay(200);
@@ -258,7 +258,7 @@ function loop() {
 export const emptyProject = (): Project => ({
   version: 1,
   name: 'Proyek Baru',
-  components: [c('uno', 'arduino', 0, 0)],
+  components: [c('esp', 'esp32', 0, 0)],
   wires: [],
   code: EMPTY_CODE.trim() + '\n',
   world: 'home',

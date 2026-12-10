@@ -21,6 +21,7 @@ import { CanvasBoundary } from '@/features/ui/shell/CanvasBoundary';
 import { CommandPalette } from '@/features/ui/shell/CommandPalette';
 import { HelpDialog } from '@/features/ui/shell/HelpDialog';
 import { useBuzzerAudio, useMediaQuery, useShortcuts } from '@/features/ui/shell/hooks';
+import { installSfx } from '@/features/ui/sfx';
 import { StatusBar } from '@/features/ui/shell/StatusBar';
 import { TemplatesDialog } from '@/features/ui/shell/TemplatesDialog';
 import { TopBar } from '@/features/ui/shell/TopBar';
@@ -127,6 +128,7 @@ export default function App() {
   const selected = useProjectStore((s) => s.selected);
   useShortcuts();
   useBuzzerAudio();
+  useEffect(installSfx, []);
 
   useEffect(() => {
     if (!useGameStore.getState().onboarded) useUiStore.getState().set({ dialog: 'onboarding' });

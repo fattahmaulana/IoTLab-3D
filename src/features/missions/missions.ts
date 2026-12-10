@@ -25,11 +25,11 @@ function starterLed(): Project {
     name: 'Misi 1: LED pertama',
     wires: [],
     code: `function setup() {
-  pinMode(13, OUTPUT);
+  pinMode(2, OUTPUT);
 }
 
 function loop() {
-  digitalWrite(13, HIGH); // nyalakan LED
+  digitalWrite(2, HIGH); // nyalakan LED
 }
 `,
   };
@@ -48,11 +48,11 @@ function starterPot(): Project {
     components: [p.components[0], { id: 'pot1', type: 'potentiometer', x: -4, z: 7, rot: 0, props: { pct: 50 } }],
     wires: [],
     code: `function setup() {
-  Serial.begin(9600);
+  Serial.begin(115200);
 }
 
 function loop() {
-  // Baca A0 lalu tampilkan di Serial
+  // Baca GPIO 34 lalu tampilkan di Serial
 }
 `,
   };
@@ -63,18 +63,18 @@ export const missions: Mission[] = [
     id: 'm1-led',
     level: 'Pemula',
     title: 'Nyalakan LED pertamamu',
-    goal: 'Sambungkan LED dan resistor ke Arduino hingga LED menyala.',
+    goal: 'Sambungkan LED dan resistor ke ESP32 hingga LED menyala.',
     steps: [
-      'Klik "Mulai misi" — Arduino, resistor, dan LED sudah ada di meja.',
-      'Klik pin D13 Arduino (bola biru), lalu klik salah satu kaki resistor.',
+      'Klik "Mulai misi" — ESP32, resistor, dan LED sudah ada di meja.',
+      'Klik pin D2 ESP32 (bola biru), lalu klik salah satu kaki resistor.',
       'Klik kaki resistor yang lain, lalu klik kaki panjang LED (Anoda +).',
-      'Klik kaki pendek LED (Katoda −), lalu klik pin GND Arduino (bola hitam).',
+      'Klik kaki pendek LED (Katoda −), lalu klik pin GND ESP32 (bola hitam).',
       'Tekan tombol Jalankan.',
     ],
     why: [
-      'Listrik butuh jalan yang tertutup (rangkaian tertutup): dari pin 13, lewat resistor dan LED, lalu kembali ke GND.',
+      'Listrik butuh jalan yang tertutup (rangkaian tertutup): dari GPIO 2, lewat resistor dan LED, lalu kembali ke GND.',
       'Resistor menghambat arus agar LED tidak kebanjiran listrik. Tanpa resistor, LED bisa terbakar!',
-      'digitalWrite(13, HIGH) membuat pin 13 bertegangan 5V. Itulah "dorongan" yang membuat arus mengalir.',
+      'digitalWrite(2, HIGH) membuat GPIO 2 bertegangan 3,3V. Itulah "dorongan" yang membuat arus mengalir.',
     ],
     points: 100,
     starter: starterLed,
@@ -86,12 +86,12 @@ export const missions: Mission[] = [
     title: 'Bikin LED berkedip',
     goal: 'Ubah kode agar LED menyala dan mati bergantian.',
     steps: [
-      'Di tab Kode, setelah digitalWrite(13, HIGH) tambahkan delay(500);',
-      'Tambahkan digitalWrite(13, LOW); lalu delay(500); lagi.',
+      'Di tab Kode, setelah digitalWrite(2, HIGH) tambahkan delay(500);',
+      'Tambahkan digitalWrite(2, LOW); lalu delay(500); lagi.',
       'Jalankan dan lihat LED berkedip. Coba ubah angkanya!',
     ],
     why: [
-      'loop() diulang terus-menerus sangat cepat. delay(500) membuat Arduino menunggu setengah detik.',
+      'loop() diulang terus-menerus sangat cepat. delay(500) membuat ESP32 menunggu setengah detik.',
       'Dengan pola NYALA → tunggu → MATI → tunggu, mata kita melihat LED berkedip.',
       'Angka di delay() memakai milidetik: 1000 = 1 detik.',
     ],
@@ -105,13 +105,13 @@ export const missions: Mission[] = [
     title: 'Tombol ajaib',
     goal: 'LED menyala hanya saat tombol ditekan.',
     steps: [
-      'Muat template "Tombol Menyalakan LED" atau rangkai sendiri: tombol antara D2 dan GND.',
-      'Di setup(): pinMode(2, INPUT_PULLUP);',
-      'Di loop(): jika digitalRead(2) == LOW, nyalakan LED; selain itu matikan.',
+      'Muat template "Tombol Menyalakan LED" atau rangkai sendiri: tombol antara D4 dan GND.',
+      'Di setup(): pinMode(4, INPUT_PULLUP);',
+      'Di loop(): jika digitalRead(4) == LOW, nyalakan LED; selain itu matikan.',
       'Jalankan, lalu tahan tombol biru di meja (atau tombol "Tekan" di Properti).',
     ],
     why: [
-      'INPUT_PULLUP menyambungkan pin ke 5V lewat resistor di dalam Arduino, jadi saat tombol dilepas pin membaca HIGH.',
+      'INPUT_PULLUP menyambungkan pin ke 3,3V lewat resistor di dalam ESP32, jadi saat tombol dilepas pin membaca HIGH.',
       'Saat ditekan, tombol menyambungkan pin langsung ke GND sehingga terbaca LOW.',
       'Tanpa pull-up atau pull-down, pin "mengambang" dan nilainya acak.',
     ],
@@ -135,9 +135,9 @@ export const missions: Mission[] = [
       'Urutan lampu adalah contoh "state machine": sistem berpindah dari satu keadaan ke keadaan berikutnya.',
     ],
     points: 200,
-    starter: () => ({ ...tpl('traffic'), code: `const MERAH = 12;
-const KUNING = 11;
-const HIJAU = 10;
+    starter: () => ({ ...tpl('traffic'), code: `const MERAH = 25;
+const KUNING = 26;
+const HIJAU = 27;
 
 function setup() {
   pinMode(MERAH, OUTPUT);
@@ -157,12 +157,12 @@ function loop() {
     title: 'LED redup-terang (PWM)',
     goal: 'Buat LED menyala setengah terang dengan analogWrite.',
     steps: [
-      'Sambungkan LED + resistor ke pin bertanda ~ (misal D9).',
-      'Pakai analogWrite(9, 60); — nilai 0 sampai 255.',
+      'Sambungkan LED + resistor ke pin keluaran mana saja (misal D23).',
+      'Pakai analogWrite(23, 60); — nilai 0 sampai 255.',
       'Tantangan: buat LED perlahan terang lalu redup dengan perulangan for.',
     ],
     why: [
-      'Pin digital hanya bisa 0V atau 5V. PWM menyalakan-mematikan pin sangat cepat (ratusan kali per detik).',
+      'Pin digital hanya bisa 0V atau 3,3V. PWM menyalakan-mematikan pin sangat cepat (ratusan kali per detik).',
       'Semakin lama "nyala" dibanding "mati", LED tampak semakin terang. analogWrite(pin, 127) ≈ setengah terang.',
     ],
     points: 150,
@@ -172,15 +172,15 @@ function loop() {
     id: 'm6-pot',
     level: 'Menengah',
     title: 'Baca potensiometer',
-    goal: 'Tampilkan nilai knob (0–1023) di Serial Monitor.',
+    goal: 'Tampilkan nilai knob (0–4095) di Serial Monitor.',
     steps: [
-      'Sambungkan VCC potensiometer ke 5V, GND ke GND, dan kaki tengah (Sinyal) ke A0.',
-      'Di loop(): let nilai = analogRead(A0); Serial.println(nilai); delay(200);',
+      'Sambungkan VCC potensiometer ke 3V3, GND ke GND, dan kaki tengah (Sinyal) ke D34.',
+      'Di loop(): let nilai = analogRead(34); Serial.println(nilai); delay(200);',
       'Jalankan, buka tab Serial, lalu geser knob di Properti.',
     ],
     why: [
-      'Potensiometer membagi tegangan 5V. Knob menentukan berapa bagian yang sampai ke kaki tengah.',
-      'analogRead mengubah tegangan 0–5V menjadi angka 0–1023 (ADC 10-bit).',
+      'Potensiometer membagi tegangan 3,3V. Knob menentukan berapa bagian yang sampai ke kaki tengah.',
+      'analogRead mengubah tegangan 0–3,3V menjadi angka 0–4095 (ADC 12-bit).',
       'Kalau VCC atau GND lupa disambung, tidak ada tegangan yang bisa dibagi — nilainya acak.',
     ],
     points: 200,
@@ -193,7 +193,7 @@ function loop() {
     title: 'Palang pintu otomatis',
     goal: 'Palang terbuka (90°) saat mobil dekat dan tertutup (0°) saat jauh.',
     steps: [
-      'Muat template "Palang Pintu Otomatis" atau rangkai sendiri: ultrasonik (Trig D7, Echo D6), servo (sinyal D9).',
+      'Muat template "Palang Pintu Otomatis" atau rangkai sendiri: ultrasonik (Trig D5, Echo D18), servo (sinyal D13).',
       'Buka tab Dunia 3D → Palang Parkir, lalu tekan Jalankan.',
       'Gerakkan mobil mendekat dengan slider atau mode otomatis.',
       'Amati: palang naik, lampu hijau menyala, lalu turun lagi setelah mobil lewat.',
@@ -218,9 +218,9 @@ function loop() {
       'Ubah jarak aman (angka 25) atau lama belok, lihat pengaruhnya.',
     ],
     why: [
-      'Driver motor L298N memperkuat sinyal kecil Arduino agar bisa memutar motor yang butuh arus besar.',
+      'Driver motor L298N memperkuat sinyal kecil ESP32 agar bisa memutar motor yang butuh arus besar.',
       'IN1/IN2 menentukan arah motor kiri, IN3/IN4 motor kanan. Kalau kedua motor berlawanan arah, robot berputar di tempat.',
-      'GND Arduino dan driver harus disatukan agar keduanya punya acuan 0V yang sama.',
+      'GND ESP32 dan driver harus disatukan agar keduanya punya acuan 0V yang sama.',
     ],
     points: 300,
     starter: () => tpl('robot'),

@@ -10,13 +10,15 @@ import { autoWireColor } from './wireColor';
 
 export type Selection = { kind: 'comp' | 'wire'; id: string } | null;
 
-const SAVE_KEY = 'iotlab.project.v1';
+const SAVE_KEY = 'iotlab.project.v2'; // v2: papan ESP32 (proyek Arduino v1 tidak dimuat)
 const HISTORY_LIMIT = 100;
 export const GRID = 0.5;
 export const snap = (v: number) => Math.round(v / GRID) * GRID;
 
 interface ProjectState {
   project: Project;
+  /** Bertambah setiap proyek dimuat; memicu animasi perakitan ulang. */
+  loadTick: number;
   past: Project[];
   future: Project[];
   selected: Selection;
@@ -72,6 +74,7 @@ function freeSpot(components: PlacedComponent[], w: number, d: number): [number,
 
 export const useProjectStore = create<ProjectState>((set, get) => ({
   project: initialProject(),
+  loadTick: 1,
   past: [],
   future: [],
   selected: null,
@@ -99,8 +102,8 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     const def = getPart(type);
     if (!def) return null;
     const { project } = get();
-    if (type === 'arduino' && project.components.some((c) => c.type === 'arduino')) {
-      toast.info('Satu proyek cukup satu Arduino', { description: 'Program hanya berjalan di satu papan.' });
+    if (type === 'esp32' && project.components.some((c) => c.type === 'esp32')) {
+      toast.info('Satu proyek cukup satu ESP32', { description: 'Program hanya berjalan di satu papan.' });
       return null;
     }
     const [fx, fz] = x === undefined || z === undefined ? freeSpot(project.components, def.size[0], def.size[2]) : [snap(x), snap(z)];
@@ -201,8 +204,8 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   loadProject(p) {
-    const { project, past } = get();
-    set({ project: cloneProject(p), past: [...past, project], future: [], selected: null, wireStart: null, pending: null });
+    const { project, past, loadTick } = get();
+    set({ project: cloneProject(p), past: [...past, project], future: [], selected: null, wireStart: null, pending: null, loadTick: loadTick + 1 });
   },
 
   select(selected) {

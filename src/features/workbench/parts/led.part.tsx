@@ -55,7 +55,7 @@ const led: PartDef = {
   description: 'Lampu kecil. Kaki panjang (+) ke pin, kaki pendek (−) ke GND. Wajib pakai resistor!',
   keywords: ['lampu', 'light', 'diode'],
   pins: [
-    { id: 'A', label: 'Anoda (+)', role: 'digital', desc: 'Kaki panjang (+). Sambungkan ke pin Arduino lewat resistor.', pos: [0.45, 0.12, 0] },
+    { id: 'A', label: 'Anoda (+)', role: 'digital', desc: 'Kaki panjang (+). Sambungkan ke GPIO ESP32 lewat resistor.', pos: [0.45, 0.12, 0] },
     { id: 'K', label: 'Katoda (−)', role: 'gnd', desc: 'Kaki pendek (−). Sambungkan ke GND.', pos: [-0.45, 0.12, 0] },
   ],
   size: [1.1, 1.5, 0.7],
@@ -86,7 +86,7 @@ const led: PartDef = {
           id: `rev:${c.id}`, level: 'warning', compId: c.id,
           title: `${c.label} terbalik`,
           message: 'LED hanya bisa dialiri arus satu arah: dari kaki panjang (anoda +) ke kaki pendek (katoda −). Sekarang arahnya terbalik, jadi LED tidak menyala.',
-          tip: 'Tukar kedua kabel LED: anoda (+) ke arah pin/5V, katoda (−) ke GND.',
+          tip: 'Tukar kedua kabel LED: anoda (+) ke arah pin/3V3, katoda (−) ke GND.',
         }],
       };
     }

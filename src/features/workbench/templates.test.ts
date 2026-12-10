@@ -164,3 +164,15 @@ describe('Keamanan runtime', () => {
     s.reset();
   });
 });
+
+describe('Aturan pin ESP32', () => {
+  it('GPIO 34 tidak bisa OUTPUT, dengan penjelasan', async () => {
+    const errors: { message: string }[] = [];
+    const p = { ...tpl('blink'), code: 'function setup() { pinMode(34, OUTPUT); }\nfunction loop() {}' };
+    const s = new SimSession(() => p, { onResult() {}, onSerial() {}, onWarn() {}, onError: (e) => errors.push(e), onStatus() {} }, spawnInProcess);
+    s.start(p.code);
+    await sleep(100);
+    expect(errors[0].message).toMatch(/hanya bisa INPUT/);
+    s.reset();
+  });
+});

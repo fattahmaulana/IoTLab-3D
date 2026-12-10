@@ -32,7 +32,7 @@ export function TemplatesDialog() {
           <li>
             <button onClick={() => { useSimStore.getState().reset(); useProjectStore.getState().loadProject(emptyProject()); set({ dialog: null }); }} className="flex h-full w-full flex-col items-start gap-1 rounded-lg border border-dashed p-3 text-left hover:bg-accent/50">
               <span className="font-semibold">Proyek kosong</span>
-              <span className="text-xs text-muted-foreground">Mulai dari Arduino saja.</span>
+              <span className="text-xs text-muted-foreground">Mulai dari ESP32 saja.</span>
             </button>
           </li>
         </ul>

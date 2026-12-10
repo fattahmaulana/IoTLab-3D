@@ -8,7 +8,7 @@ export interface FriendlyError {
 export const API_NAMES = [
   'pinMode', 'digitalWrite', 'digitalRead', 'analogWrite', 'analogRead', 'delay', 'delayMicroseconds', 'millis', 'micros',
   'tone', 'noTone', 'map', 'constrain', 'random', 'abs', 'min', 'max', 'Serial', 'Servo', 'ultrasonicCm',
-  'HIGH', 'LOW', 'OUTPUT', 'INPUT', 'INPUT_PULLUP', 'LED_BUILTIN', 'A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'setup', 'loop',
+  'HIGH', 'LOW', 'OUTPUT', 'INPUT', 'INPUT_PULLUP', 'LED_BUILTIN', 'setup', 'loop',
 ];
 
 function distance(a: string, b: string) {
@@ -74,7 +74,7 @@ export function friendlySyntaxError(message: string, line: number, src: string):
     const t = C_TYPES.exec(text)![1];
     return {
       title: `Gaya bahasa C terdeteksi (baris ${line})`,
-      message: `Di IoTLab kita menulis JavaScript bergaya Arduino. Kata '${t}' tidak dikenal di sini.`,
+      message: `Di IoTLab kita menulis JavaScript bergaya Arduino untuk ESP32. Kata '${t}' tidak dikenal di sini.`,
       tip: t === 'void' ? "Ganti 'void setup()' menjadi 'function setup()'." : `Ganti '${t}' dengan 'let'. Contoh: let led = 13;`,
       line,
     };

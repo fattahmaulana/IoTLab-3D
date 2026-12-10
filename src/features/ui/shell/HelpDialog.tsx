@@ -41,7 +41,7 @@ export function HelpDialog() {
         <div>
           <p className="mb-1.5 text-sm font-semibold">Warna pin</p>
           <div className="flex flex-wrap gap-3 text-xs">
-            {[['power', '5V / daya'], ['gnd', 'GND'], ['digital', 'Digital'], ['analog', 'Analog'], ['passive', 'Kaki pasif']].map(([r, l]) => (
+            {[['power', '3V3 / VIN / daya'], ['gnd', 'GND'], ['digital', 'Digital'], ['analog', 'Analog'], ['passive', 'Kaki pasif']].map(([r, l]) => (
               <span key={r} className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full ring-1 ring-border" style={{ background: PIN_COLORS[r as keyof typeof PIN_COLORS] }} />{l}</span>
             ))}
           </div>

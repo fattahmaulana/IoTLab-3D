@@ -3,7 +3,7 @@ import type { ComponentType } from 'react';
 export type PropValue = number | string | boolean;
 export type Props = Record<string, PropValue>;
 
-/** power = sumber/penerima 5V, gnd = ground, digital/analog = sinyal, passive = kaki komponen pasif. */
+/** power = sumber/penerima daya (3,3V/5V), gnd = ground, digital/analog = sinyal, passive = kaki komponen pasif. */
 export type PinRole = 'power' | 'gnd' | 'digital' | 'analog' | 'passive';
 
 export interface PinDef {
@@ -31,7 +31,7 @@ export interface McuPin {
   servo: number | null;
 }
 
-/** Kunci = nomor pin Arduino (2..13, A0..A5 = 14..19). */
+/** Kunci = nomor GPIO ESP32. */
 export type McuState = Record<number, McuPin>;
 
 export interface NetInfo {
@@ -82,7 +82,7 @@ export interface PartCtx {
   net(pin: string): NetInfo | undefined;
   /** Apakah pin ini disambung kabel ke komponen lain. */
   wired(pin: string): boolean;
-  /** Nomor pin Arduino yang berada di net yang sama dengan pin ini. */
+  /** Nomor GPIO yang berada di net yang sama dengan pin ini. */
   mcuPins(pin: string): number[];
   burned: boolean;
   prev?: Record<string, unknown>;

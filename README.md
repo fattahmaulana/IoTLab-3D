@@ -15,22 +15,30 @@ npm run dev          # http://localhost:5173
 |---|---|
 | `npm run typecheck` | TypeScript strict |
 | `npm run lint` | ESLint |
-| `npm test` | Vitest: solver, runtime, 6 template, fisika robot, keamanan (47 test) |
+| `npm test` | Vitest: solver, runtime, 6 template, fisika robot, keamanan (50 test) |
 | `npm run build` | typecheck + `dist/` (build biasa) + `dist-single/index.html` (satu file mandiri) |
 | `npm run e2e` | Playwright headless pada `dist-single/index.html` (16 skenario: 6 template, watchdog, error, LED terbakar, misi 1, undo/autosave, tata letak 1280/768/390 terang/gelap; screenshot di `e2e/screenshots/`). Butuh `npx playwright install chromium` sekali |
 
 `dist-single/index.html` bisa dibuka langsung dari disk (dobel-klik) atau dibagikan sebagai satu berkas.
 
+## Hosting di Vercel
+
+1. Push repo ke GitHub, lalu di Vercel pilih **Add New → Project** dan impor repo ini.
+2. Framework preset: **Vite** (terdeteksi otomatis). Build command `npm run build`, output directory `dist`.
+3. Deploy. Tidak perlu variabel lingkungan atau server: semuanya statis. `.npmrc` sudah mengatur `legacy-peer-deps`.
+
 ## Fitur singkat
 
-- **Meja kerja 3D**: orbit/zoom/geser (mouse, trackpad, sentuh), komponen bisa ditaruh (klik atau seret), digeser dengan snap grid 0,5 cm, diputar, diduplikat, dihapus. Pin berwarna (merah 5V, hitam GND, biru digital, kuning analog, abu-abu kaki pasif) membesar dan menampilkan tooltip saat di-hover. Kabel = `TubeGeometry` dari `CatmullRomCurve3` dengan sedikit kendur, ujung logam, warna otomatis, bisa diganti, ikut bergerak bersama komponen. Undo/redo, simpan otomatis ke localStorage, panel Koneksi (jalur listrik dalam bahasa mudah).
-- **10 komponen**: Arduino Uno, LED (4 warna), Resistor (220/330/1k/10k dengan pita warna benar), Tombol, Buzzer (WebAudio, bisa dibisukan), Servo SG90, Ultrasonik HC-SR04, Potensiometer, Modul LDR, Driver motor L298N.
+- **Meja kerja 3D**: orbit/zoom/geser (mouse, trackpad, sentuh), komponen bisa ditaruh (klik atau seret), digeser dengan snap grid 0,5 cm, diputar, diduplikat, dihapus. Pin berwarna (merah daya 3V3/VIN, hitam GND, biru digital, kuning analog, abu-abu kaki pasif) membesar dan menampilkan tooltip saat di-hover. Kabel = `TubeGeometry` dari `CatmullRomCurve3` dengan sedikit kendur, ujung logam, warna otomatis, bisa diganti, ikut bergerak bersama komponen. Undo/redo, simpan otomatis ke localStorage, panel Koneksi (jalur listrik dalam bahasa mudah).
+- **10 komponen**: ESP32 DevKit V1 (30 pin, urutan pin seperti papan asli, LED biru di GPIO 2), LED (4 warna), Resistor (220/330/1k/10k dengan pita warna benar), Tombol, Buzzer (WebAudio, bisa dibisukan), Servo SG90, Ultrasonik HC-SR04, Potensiometer, Modul LDR, Driver motor L298N.
 - **Editor & runtime**: CodeMirror 6 (highlight, autocomplete API, tema terang/gelap), kode JavaScript gaya Arduino dengan `setup()`/`loop()`, berjalan di Web Worker dari Blob, jaringan diblokir, `delay()` tidak memblokir (transformasi otomatis ke async/await), watchdog 2 detik, pesan error ramah berbahasa Indonesia, Serial Monitor, contoh kode siap tempel, Jalankan/Jeda/Reset, kecepatan 0.5x–4x.
-- **Mesin simulasi** (TypeScript murni, `src/features/simulation`): union-find untuk net, tombol menyatukan net secara dinamis, sumber 5V/GND/OUTPUT/PWM/INPUT_PULLUP, hambatan sebagai tautan resistif (tegangan net lemah dihitung dengan rata-rata tertimbang Gauss-Seidel), deteksi korsleting, pin mengambang, polaritas terbalik, sensor tanpa daya, VCC/GND tertukar, GND tidak bersama, LED tanpa resistor (terbakar sampai Reset), servo tanpa sinyal.
+- **Mesin simulasi** (TypeScript murni, `src/features/simulation`): union-find untuk net, tombol menyatukan net secara dinamis, logika ESP32 3,3V (3V3, VIN 5V, GND, OUTPUT, PWM di semua pin keluaran, INPUT_PULLUP), ADC 12-bit 0–4095, GPIO 34–39 hanya INPUT, peringatan bila GPIO menerima 5V, hambatan sebagai tautan resistif (tegangan net lemah dihitung dengan rata-rata tertimbang Gauss-Seidel), deteksi korsleting, pin mengambang, polaritas terbalik, sensor tanpa daya, VCC/GND tertukar, GND tidak bersama, LED tanpa resistor (terbakar sampai Reset), servo tanpa sinyal.
+- **Gaya 3D ilustrasi**: garis tepi gelap otomatis (satu shader bersama, mati di kualitas Rendah), animasi perakitan (komponen jatuh bergantian lalu kabel "tergambar"), kartu label bergaris putus-putus yang menunjuk komponen dan pin ESP32-nya (tombol **Label**), gelombang ultrasonik, cincin bunyi buzzer, kamera otomatis membingkai rangkaian.
+- **Suara**: efek suara disintesis WebAudio (tanpa berkas audio): komponen mendarat, kabel tersambung, hapus, jalankan/hentikan, error, misi selesai. Ikut tombol bisu.
 - **Dunia 3D**: Palang parkir, Mobil robot (gerak diferensial, tabrakan, sinar sensor), Rumah pintar (siang↔malam mengisi LDR, lampu ruangan ikut LED + PWM, bayangan), Lampu lalu lintas. Tombol reset skenario, screenshot PNG, ganti kamera.
 - **Template** (1 klik): LED berkedip, Tombol LED, Lampu lalu lintas, Palang pintu otomatis, Robot penghindar, Lampu pintar.
 - **Misi & gamifikasi**: 8 misi (Pemula/Menengah/Mahir) dengan langkah, cek otomatis dari keadaan simulasi, panel "Kenapa begitu?", poin, level, 7 lencana, streak harian. Onboarding 5 langkah (±60 detik).
-- **UI**: shadcn/ui (Radix) + Tailwind, design tokens CSS untuk tema terang/gelap, satu warna aksen (indigo), panel bisa diubah ukuran/disembunyikan, palet perintah `Ctrl+K`, dialog bantuan, Framer Motion dengan `prefers-reduced-motion`, responsif (desktop, tablet, mobile mode lihat-dan-jalankan), kualitas 3D Rendah/Sedang/Tinggi, fallback ramah tanpa WebGL.
+- **UI**: shadcn/ui (Radix) + Tailwind, design tokens CSS, tema **gelap modern sebagai bawaan** (bisa diganti terang), satu warna aksen (oranye), panel bisa diubah ukuran/disembunyikan, palet perintah `Ctrl+K`, dialog bantuan, Framer Motion dengan `prefers-reduced-motion`, responsif (desktop, tablet, mobile mode lihat-dan-jalankan), kualitas 3D Rendah/Sedang/Tinggi, fallback ramah tanpa WebGL.
 
 ## Shortcut
 
@@ -84,11 +92,12 @@ File dimuat otomatis lewat `import.meta.glob`; tidak perlu mendaftarkan di tempa
 ## Keputusan default (dipilih tanpa bertanya)
 
 - Kode siswa adalah **JavaScript** gaya Arduino (bukan C++). Jika siswa menulis `int`/`void`, pesan error menyarankan `let`/`function`.
-- Satu proyek = satu Arduino (menambah Arduino kedua ditolak dengan pesan).
+- Papan: **ESP32 DevKit V1 30 pin** (murah dan mudah didapat). Satu proyek = satu ESP32. Pin di kode memakai nomor GPIO (`pinMode(2, OUTPUT)`), sama seperti Arduino IDE untuk ESP32.
+- Proyek tersimpan versi Arduino lama (`iotlab.project.v1`) tidak dimuat lagi; aplikasi mulai dari template.
 - Simulasi rangkaian memakai model sederhana, bukan SPICE: sumber kuat vs tarikan lewat hambatan. LED menyala jika beda tegangan ≥ tegangan maju warnanya; jika kedua sisinya langsung ke sumber kuat (tanpa resistor) → terbakar.
 - `delay()` hanya boleh dipanggil di fungsi bernama (`function x(){}`), bukan fungsi panah — ada pesan ramah bila dilanggar.
 - `while` tanpa `delay()` yang berjalan >2 detik dihentikan watchdog (desain sengaja, mengajarkan pola `loop()`).
-- Driver L298N: baterai motor 12V disimulasikan, pin 12V boleh kosong; GND wajib disatukan dengan Arduino.
+- Driver L298N: baterai motor 12V disimulasikan, pin 12V boleh kosong; GND wajib disatukan dengan ESP32.
 - Modul LDR: makin terang → nilai analogRead makin besar (sebagian modul asli kebalikannya).
 - "Bloom" LED dibuat dengan sprite aditif (hemat), bukan post-processing.
 - Dunia 3D memetakan komponen pertama dari jenisnya (servo pertama, ultrasonik pertama, LED berdasarkan warna/urutan).
@@ -101,7 +110,8 @@ File dimuat otomatis lewat `import.meta.glob`; tidak perlu mendaftarkan di tempa
 - Bahasa pemrograman JavaScript, bukan C++ Arduino; kode tidak bisa langsung di-upload ke papan asli.
 - `ultrasonicCm()` adalah fungsi bantu, bukan `pulseIn()` sungguhan; waktu `delay()`/`millis()` mengikuti jam browser (presisi ±beberapa ms).
 - Fungsi panah/anonim tidak boleh memanggil `delay()`.
-- Hanya satu Arduino; pin D0/D1 (Serial) tidak disediakan sebagai pin header.
+- Hanya satu ESP32; TX0/RX0 (GPIO 1/3) dipakai Serial dan ditolak di kode. Wi-Fi dan Bluetooth belum disimulasikan.
+- Model 3D, gaya, dan isi dibuat sendiri (terinspirasi gaya buku panduan bergambar), bukan salinan aset situs lain.
 - Mode mobile hanya untuk melihat dan menjalankan (pustaka komponen disembunyikan); seret-dan-lepas dari pustaka tidak bekerja di layar sentuh (pakai klik/tap).
 - Terjemahan Inggris baru mencakup antarmuka utama.
 - Uji e2e memakai WebGL perangkat lunak (SwiftShader), sehingga performa nyata di GPU sekolah belum diukur di sini.

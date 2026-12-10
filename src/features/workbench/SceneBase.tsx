@@ -1,5 +1,53 @@
+import { useRef } from 'react';
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei';
+import { useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
 import type { Quality } from '@/features/ui/store';
+import { OUTLINE, outlineGeo } from './parts/shared';
+
+const SKIP_GEO = new Set(['PlaneGeometry', 'ShapeGeometry', 'RingGeometry', 'CircleGeometry']);
+const sphere = new THREE.Sphere();
+
+/** Pasang garis tepi pada mesh padat baru. */
+export function outlineScene(root: THREE.Object3D) {
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || m.userData.isOutline || m.userData.noOutline) return;
+    const prev = m.userData.outline as THREE.Mesh | undefined;
+    if (prev) {
+      if (prev.userData.src !== m.geometry) { prev.geometry = outlineGeo(m.geometry); prev.userData.src = m.geometry; }
+      return;
+    }
+    const mat = m.material as THREE.Material;
+    if (Array.isArray(m.material) || mat.transparent || (mat as THREE.ShaderMaterial).isShaderMaterial || SKIP_GEO.has(m.geometry.type)) return;
+    if ((m as unknown as THREE.InstancedMesh).isInstancedMesh || !m.geometry.attributes.position) return;
+    if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+    sphere.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld);
+    if (sphere.radius < 0.05) return; // pin dan kaki kecil tidak perlu garis
+    const line = new THREE.Mesh(outlineGeo(m.geometry), OUTLINE);
+    m.userData.outline = line;
+    line.userData.isOutline = true;
+    line.userData.src = m.geometry;
+    line.raycast = () => {};
+    m.add(line);
+  });
+}
+
+/**
+ * Gaya ilustrasi: garis tepi gelap otomatis untuk semua mesh padat (komponen, dunia, kabel),
+ * diperiksa berkala agar objek yang baru muncul ikut bergaris. Mati di kualitas Rendah.
+ */
+export function IllustrationStyle({ quality }: { quality: Quality }) {
+  const last = useRef(-1);
+  OUTLINE.visible = quality !== 'low';
+  useFrame(({ scene, size, clock }) => {
+    OUTLINE.uniforms.size.value.set(size.width, size.height);
+    if (quality === 'low' || clock.elapsedTime - last.current < 0.4) return;
+    last.current = clock.elapsedTime;
+    outlineScene(scene);
+  });
+  return null;
+}
 
 /** Pencahayaan key + fill, environment map prosedural (tanpa unduhan), bayangan lembut. */
 export function SceneLights({ quality, shadowScale = 80, contact = true }: { quality: Quality; shadowScale?: number; contact?: boolean }) {

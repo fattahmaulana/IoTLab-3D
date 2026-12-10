@@ -58,7 +58,7 @@ const l298n: PartDef = {
   keywords: ['motor', 'driver', 'robot', 'h-bridge', 'roda'],
   pins: [
     { id: '12V', label: '12V', role: 'power', desc: 'Masukan baterai motor. Di simulasi baterai sudah terpasang, boleh dibiarkan kosong.', pos: [-1.6, 1.18, 1.7] },
-    { id: 'GND', label: 'GND', role: 'gnd', desc: 'WAJIB disambung ke GND Arduino (ground bersama).', pos: [-1.1, 1.18, 1.7] },
+    { id: 'GND', label: 'GND', role: 'gnd', desc: 'WAJIB disambung ke GND ESP32 (ground bersama).', pos: [-1.1, 1.18, 1.7] },
     { id: '5V', label: '5V', role: 'power', desc: 'Keluaran 5V dari regulator modul (opsional).', pos: [-0.6, 1.18, 1.7] },
     ...IN.map((id, i) => ({
       id, label: id, role: 'digital' as const,
@@ -76,8 +76,8 @@ const l298n: PartDef = {
       diagnostics.push({
         id: `cg:${c.id}`, level: 'error', compId: c.id,
         title: 'GND tidak bersama (common ground)',
-        message: 'Driver motor punya baterai sendiri. Agar sinyal HIGH/LOW dari Arduino bisa "dimengerti", GND keduanya harus disatukan.',
-        tip: 'Sambungkan pin GND driver motor ke pin GND Arduino.',
+        message: 'Driver motor punya baterai sendiri. Agar sinyal HIGH/LOW dari ESP32 bisa "dimengerti", GND keduanya harus disatukan.',
+        tip: 'Sambungkan pin GND driver motor ke pin GND ESP32.',
       });
     }
     const a = gndOk ? motor(c.net('IN1'), c.net('IN2')) : 0;

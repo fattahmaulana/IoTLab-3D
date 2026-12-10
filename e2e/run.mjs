@@ -92,7 +92,7 @@ await test('Template 1: LED berkedip', async () => {
   const seq = s.map((x) => !!x.led1.on);
   const toggles = seq.filter((v, i) => i && v !== seq[i - 1]).length;
   assert(toggles >= 2, `LED tidak berkedip (toggle=${toggles})`);
-  assert(s.some((x) => x.uno.led13 > 0.5), 'LED L di papan tidak ikut menyala');
+  assert(s.some((x) => x.esp.led2 > 0.5), 'LED biru di papan (GPIO 2) tidak ikut menyala');
   await page.waitForFunction(() => window.__IOTLAB__.sim.getState().result.states.led1.on);
   await page.waitForTimeout(150);
   await page.screenshot({ path: `${SHOTS}/t1-blink.png` });
@@ -221,7 +221,7 @@ await test('Kesalahan rangkaian: LED tanpa resistor terbakar + penjelasan', asyn
   await page.evaluate(() => {
     const p = window.__IOTLAB__.project.getState();
     p.removeComponent('r1');
-    p.clickPin('uno:D13');
+    p.clickPin('esp:G2');
     p.clickPin('led1:A');
   });
   await run(page);
@@ -247,9 +247,9 @@ await test('Misi 1: siswa baru membuat LED menyala (< 3 menit) dan dapat poin', 
   await page.click('[data-testid="start-mission"]');
   await page.evaluate(() => {
     const p = window.__IOTLAB__.project.getState();
-    p.clickPin('uno:D13'); p.clickPin('r1:1');
+    p.clickPin('esp:G2'); p.clickPin('r1:1');
     p.clickPin('r1:2'); p.clickPin('led1:A');
-    p.clickPin('led1:K'); p.clickPin('uno:GND');
+    p.clickPin('led1:K'); p.clickPin('esp:GND');
   });
   await run(page);
   await page.waitForFunction(() => window.__IOTLAB__.game.getState().completed.includes('m1-led'), null, { timeout: 5000 });

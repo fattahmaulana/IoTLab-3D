@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
-import type { ThreeEvent } from '@react-three/fiber';
+import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { pinKey } from '@/features/simulation/pins';
 import type { PartDef, PlacedComponent, Props } from '@/features/simulation/types';
@@ -7,8 +7,8 @@ import { PinMarker } from './PinMarker';
 
 const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const boxGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
-const selMat = new THREE.LineBasicMaterial({ color: '#7c7cf5', toneMapped: false });
-const hoverMat = new THREE.LineBasicMaterial({ color: '#a5a6f6', transparent: true, opacity: 0.5, toneMapped: false });
+const selMat = new THREE.LineBasicMaterial({ color: '#f59e0b', toneMapped: false });
+const hoverMat = new THREE.LineBasicMaterial({ color: '#fbbf24', transparent: true, opacity: 0.5, toneMapped: false });
 
 interface Props3D {
   comp: PlacedComponent;
@@ -22,13 +22,31 @@ interface Props3D {
   onDrag(d: boolean): void;
   onPin(key: string): void;
   onInteract(id: string, patch: Props): void;
+  /** Detik sebelum komponen "jatuh" ke meja saat dirakit; null = langsung di tempat. */
+  dropDelay: number | null;
+  onLand?(): void;
 }
 
-export const PartNode = memo(function PartNode({ comp, def, state, props, selected, wireStart, onSelect, onMove, onDrag, onPin, onInteract }: Props3D) {
+// Naik sedikit melewati target lalu kembali: kesan "mendarat" yang hidup.
+const easeOutBack = (x: number) => 1 + 2.70158 * (x - 1) ** 3 + 1.70158 * (x - 1) ** 2;
+
+export const PartNode = memo(function PartNode({ comp, def, state, props, selected, wireStart, onSelect, onMove, onDrag, onPin, onInteract, dropDelay, onLand }: Props3D) {
   const drag = useRef<{ dx: number; dz: number } | null>(null);
   const [hover, setHover] = useState(false);
   const hit = useMemo(() => new THREE.Vector3(), []);
   const [w, h, d] = def.size;
+  const body = useRef<THREE.Group>(null);
+  const t = useRef(dropDelay === null ? 1 : -dropDelay);
+  useFrame((_, dt) => {
+    if (t.current >= 1 || !body.current) return;
+    t.current = Math.min(1, t.current + dt / 0.55);
+    const k = Math.max(0, t.current);
+    const e = easeOutBack(k);
+    body.current.visible = t.current > 0;
+    body.current.position.y = (1 - e) * 4;
+    body.current.scale.setScalar(0.55 + 0.45 * Math.min(1.08, e));
+    if (t.current >= 1) onLand?.();
+  });
 
   const down = (e: ThreeEvent<PointerEvent>) => {
     if (e.button !== 0) return;
@@ -53,6 +71,7 @@ export const PartNode = memo(function PartNode({ comp, def, state, props, select
 
   return (
     <group position={[comp.x, 0, comp.z]} rotation={[0, (comp.rot * Math.PI) / 2, 0]}>
+      <group ref={body} visible={dropDelay === null}>
       <group
         onPointerDown={down}
         onPointerMove={move}
@@ -69,6 +88,7 @@ export const PartNode = memo(function PartNode({ comp, def, state, props, select
         const key = pinKey(comp.id, p.id);
         return <PinMarker key={p.id} pin={p} pinKey={key} isStart={wireStart === key} wiring={!!wireStart} onPick={onPin} />;
       })}
+      </group>
     </group>
   );
 });

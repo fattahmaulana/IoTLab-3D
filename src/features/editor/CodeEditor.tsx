@@ -16,25 +16,25 @@ import { useUiStore } from '@/features/ui/store';
 
 const API: Completion[] = [
   ['pinMode(pin, OUTPUT)', 'Atur pin sebagai OUTPUT, INPUT, atau INPUT_PULLUP'],
-  ['digitalWrite(pin, HIGH)', 'Beri pin 5V (HIGH) atau 0V (LOW)'],
+  ['digitalWrite(pin, HIGH)', 'Beri pin 3,3V (HIGH) atau 0V (LOW)'],
   ['digitalRead(pin)', 'Baca pin: HIGH (1) atau LOW (0)'],
-  ['analogWrite(pin, nilai)', 'PWM 0–255 di pin ~ (3, 5, 6, 9, 10, 11)'],
-  ['analogRead(A0)', 'Baca tegangan pin analog: 0–1023'],
+  ['analogWrite(pin, nilai)', 'PWM 0–255 di pin keluaran mana saja'],
+  ['analogRead(34)', 'Baca tegangan pin analog (32–39): 0–4095'],
   ['delay(ms)', 'Tunggu sekian milidetik (1000 = 1 detik)'],
   ['millis()', 'Waktu sejak program mulai (milidetik)'],
   ['tone(pin, frekuensi)', 'Bunyikan buzzer dengan nada (Hz)'],
   ['noTone(pin)', 'Hentikan nada'],
-  ['map(x, dariMin, dariMax, keMin, keMax)', 'Ubah rentang angka, mis. 0–1023 → 0–255'],
+  ['map(x, dariMin, dariMax, keMin, keMax)', 'Ubah rentang angka, mis. 0–4095 → 0–255'],
   ['constrain(x, min, max)', 'Batasi angka di antara min dan max'],
   ['random(min, max)', 'Angka acak'],
   ['ultrasonicCm(trig, echo)', 'Jarak dari sensor HC-SR04 (cm)'],
-  ['Serial.begin(9600)', 'Mulai Serial Monitor'],
+  ['Serial.begin(115200)', 'Mulai Serial Monitor'],
   ['Serial.println(teks)', 'Tulis teks + baris baru ke Serial Monitor'],
   ['Serial.print(teks)', 'Tulis teks ke Serial Monitor'],
   ['new Servo()', 'Buat objek servo, lalu .attach(pin) dan .write(sudut)'],
 ].map(([label, info]) => ({ label: label.replace(/\(.*$/, ''), apply: label, detail: label.includes('(') ? label.slice(label.indexOf('(')) : '', info, type: 'function' }));
 
-const CONSTS: Completion[] = ['HIGH', 'LOW', 'OUTPUT', 'INPUT', 'INPUT_PULLUP', 'LED_BUILTIN', 'A0', 'A1', 'A2', 'A3', 'A4', 'A5'].map((label) => ({ label, type: 'constant' }));
+const CONSTS: Completion[] = ['HIGH', 'LOW', 'OUTPUT', 'INPUT', 'INPUT_PULLUP', 'LED_BUILTIN'].map((label) => ({ label, type: 'constant' }));
 const SNIPS: Completion[] = [
   { label: 'setup', type: 'keyword', apply: 'function setup() {\n  \n}', info: 'Berjalan sekali saat mulai' },
   { label: 'loop', type: 'keyword', apply: 'function loop() {\n  \n}', info: 'Diulang terus-menerus' },

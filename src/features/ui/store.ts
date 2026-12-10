@@ -10,7 +10,6 @@ export type LeftTab = 'parts' | 'missions';
 
 interface Prefs { theme: Theme; quality: Quality; lang: Lang }
 
-const systemDark = typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches;
 const prefs = storage.get<Partial<Prefs>>('iotlab.prefs', {});
 
 interface UiState extends Prefs {
@@ -25,7 +24,7 @@ interface UiState extends Prefs {
 }
 
 export const useUiStore = create<UiState>((set, get) => ({
-  theme: prefs.theme ?? (systemDark ? 'dark' : 'light'),
+  theme: prefs.theme ?? 'dark', // tema gelap modern sebagai bawaan
   quality: prefs.quality ?? 'medium',
   lang: prefs.lang ?? 'id',
   rightTab: 'code',
