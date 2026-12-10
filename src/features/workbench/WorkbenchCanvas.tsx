@@ -2,7 +2,9 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Grid } from '@react-three/drei';
 import * as THREE from 'three';
-import { Cable, Focus, Minus, MousePointerClick, Plus, RotateCcw, RotateCw, Tag } from 'lucide-react';
+import { Brush, Cable, Copy, Focus, Minus, MousePointerClick, Plus, RotateCcw, RotateCw, Tag, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { PART_ICONS } from '@/features/ui/partIcons';
 import { prefersReducedMotion } from '@/lib/utils';
 import { sfx } from '@/features/ui/sfx';
 import { useSimStore } from '@/features/simulation/store';
@@ -78,19 +80,21 @@ function Table({ dark, onClick }: { dark: boolean; onClick(p: THREE.Vector3): vo
         onPointerDown={(e) => { if (e.button === 0 && !useProjectStore.getState().placing) startPan(e.nativeEvent); }}
         onClick={(e) => { if (e.delta < 5) onClick(e.point); }}
         onPointerMove={(e) => { previewTarget.copy(e.point); }}
+        userData={{ noOutline: true }}
       >
-        <boxGeometry args={[84, 1.2, 56]} />
-        <meshStandardMaterial color={dark ? '#16181e' : '#f1e8d8'} roughness={0.9} />
+        <boxGeometry args={[240, 1.2, 240]} />
+        {/* Tanpa pencahayaan: warna meja rata persis seperti ilustrasi, tidak jadi abu-abu karena lampu. */}
+        <meshBasicMaterial color={dark ? '#14161b' : '#f6eedf'} toneMapped={false} />
       </mesh>
       <Grid
         position={[0, 0.006, 0]}
         args={[82, 54]}
         cellSize={1}
         cellThickness={0.6}
-        cellColor={dark ? '#23262f' : '#e4d8c3'}
+        cellColor={dark ? '#23262f' : '#e6d6bb'}
         sectionSize={5}
         sectionThickness={1}
-        sectionColor={dark ? '#343947' : '#d5c4a8'}
+        sectionColor={dark ? '#343947' : '#d9c29c'}
         fadeDistance={110}
         fadeStrength={1.2}
       />
@@ -157,8 +161,8 @@ function Scene({ callouts }: { callouts: boolean }) {
 
   return (
     <>
-      <color attach="background" args={[dark ? '#0c0d11' : '#f3ece0']} />
-      <SceneLights quality={quality} />
+      <color attach="background" args={[dark ? '#14161b' : '#f6eedf']} />
+      <SceneLights quality={quality} contact={false} />
       <IllustrationStyle quality={quality} />
       <Table
         dark={dark}
@@ -217,12 +221,45 @@ function Scene({ callouts }: { callouts: boolean }) {
   );
 }
 
+function clearBench() {
+  const st = useProjectStore.getState();
+  const keep = st.project.components.filter((c) => c.type === 'esp32');
+  if (keep.length === st.project.components.length && !st.project.wires.length) return;
+  st.loadProject({ ...st.project, components: keep, wires: [] });
+  toast('Meja dibersihkan', { description: 'Ctrl+Z untuk membatalkan.' });
+}
+
+const barBtn = 'flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors';
+
+/** Aksi untuk komponen/kabel terpilih, selalu terlihat di atas meja: jelas cara memutar, menggandakan, dan menghapus. */
+function SelectionBar({ comp }: { comp?: { id: string; type: string } }) {
+  const a = useProjectStore.getState();
+  const def = comp && getPart(comp.type);
+  const Icon = (comp && PART_ICONS[comp.type]) || Cable;
+  return (
+    <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border bg-background/95 p-1 shadow-lg backdrop-blur" role="toolbar" aria-label="Aksi terpilih" data-testid="selection-bar">
+      <span className="flex items-center gap-1.5 pl-2 pr-1 text-xs font-semibold"><Icon className="h-3.5 w-3.5 text-primary" />{def?.name ?? 'Kabel'}</span>
+      {comp && (
+        <>
+          <button type="button" className={`${barBtn} hover:bg-accent`} onClick={() => a.rotate(comp.id)} title="Putar 90° (R)"><RotateCw className="h-3.5 w-3.5" /> Putar</button>
+          <button type="button" className={`${barBtn} hover:bg-accent`} onClick={() => a.duplicate(comp.id)} title="Duplikat (Ctrl+D)"><Copy className="h-3.5 w-3.5" /> Duplikat</button>
+        </>
+      )}
+      <button type="button" className={`${barBtn} bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground`} onClick={() => a.removeSelected()} title="Hapus (Delete)" data-testid="delete-selected">
+        <Trash2 className="h-3.5 w-3.5" /> Hapus
+      </button>
+    </div>
+  );
+}
+
 export function WorkbenchCanvas() {
   const quality = useUiStore((s) => s.quality);
   const wireStart = useProjectStore((s) => s.wireStart);
   const empty = useProjectStore((s) => s.project.components.length === 0);
   const wrap = useRef<HTMLDivElement>(null);
   const [callouts, setCallouts] = useState(true);
+  const selected = useProjectStore((s) => s.selected);
+  const selComp = useProjectStore((s) => (s.selected?.kind === 'comp' ? s.project.components.find((c) => c.id === s.selected?.id) : undefined));
   const placing = useProjectStore((s) => s.placing);
 
   const onDrop = (e: React.DragEvent) => {
@@ -248,25 +285,39 @@ export function WorkbenchCanvas() {
         dpr={dprFor(quality)}
         orthographic
         camera={{ position: [30, 35, 30], zoom: 30, near: 0.1, far: 400 }}
-        gl={{ antialias: quality !== 'low', toneMapping: THREE.ACESFilmicToneMapping, powerPreference: 'high-performance' }}
+        gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, powerPreference: 'high-performance' }}
         data-testid="bench-canvas"
       >
         <Suspense fallback={null}>
           <Scene callouts={callouts} />
         </Suspense>
       </Canvas>
+      <div className="absolute right-3 top-3 z-20 flex gap-1.5">
+      <button
+        type="button"
+        onClick={clearBench}
+        title="Hapus semua komponen kecuali ESP32"
+        className="flex items-center gap-1.5 rounded-full border bg-background/85 px-3 py-1.5 text-xs font-medium shadow-sm backdrop-blur transition-colors hover:bg-destructive/10 hover:text-destructive"
+      >
+        <Brush className="h-3.5 w-3.5" /> Bersihkan
+      </button>
       <button
         type="button"
         onClick={() => setCallouts((v) => !v)}
         aria-pressed={callouts}
-        className="absolute right-3 top-3 flex items-center gap-1.5 rounded-full border bg-background/85 px-3 py-1.5 text-xs font-medium shadow-sm backdrop-blur transition-colors hover:bg-accent aria-pressed:text-primary"
+        className="flex items-center gap-1.5 rounded-full border bg-background/85 px-3 py-1.5 text-xs font-medium shadow-sm backdrop-blur transition-colors hover:bg-accent aria-pressed:text-primary"
       >
         <Tag className="h-3.5 w-3.5" /> Label
       </button>
-      <div className="pointer-events-none absolute inset-x-0 bottom-3 flex flex-col items-center gap-1.5">
-        <p className="pointer-events-none hidden rounded-full bg-foreground/85 px-3 py-1 text-[11px] font-semibold text-background sm:block">
-          Seret atau WASD untuk menggeser · Q / E untuk memutar · Gulir untuk zoom
-        </p>
+      </div>
+      <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex flex-col items-center gap-1.5">
+        {selected && !placing && !wireStart ? (
+          <SelectionBar comp={selComp} />
+        ) : (
+          <p className="hidden rounded-full bg-foreground/85 px-3 py-1 text-[11px] font-semibold text-background sm:block">
+            Seret atau WASD untuk menggeser · Q / E untuk memutar · Gulir untuk zoom
+          </p>
+        )}
         <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border bg-background/90 p-1 shadow-md backdrop-blur" role="toolbar" aria-label="Kamera">
           {([
             [RotateCcw, 'Putar kiri (Q)', () => camRig.rotate(-1)],

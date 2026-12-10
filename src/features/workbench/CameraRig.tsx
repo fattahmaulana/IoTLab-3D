@@ -16,6 +16,7 @@ export const camRig = {
   zoom: 45,
   cur: { target: new THREE.Vector3(), az: Math.PI / 4, zoom: 30 },
   keys: new Set<string>(),
+  view: { w: 800, h: 600 },
   rotate(dir: 1 | -1) { this.az += (dir * Math.PI) / 2; },
   zoomBy(f: number) { this.zoom = THREE.MathUtils.clamp(this.zoom * f, MIN_ZOOM, MAX_ZOOM); },
   /** Geser target sejauh piksel layar (dx, dy) pada zoom sekarang. */
@@ -26,9 +27,15 @@ export const camRig = {
     this.target.addScaledVector(right, -dx / z).addScaledVector(fwd, dy / z / Math.sin(ELEV));
   },
   /** Bingkai area (cx, cz, lebar) dengan efek zoom masuk. */
+  /** Zoom halus ke satu komponen agar bentuknya terlihat jelas (tidak memperkecil jika sudah lebih dekat). */
+  focus(x: number, z: number, size: number) {
+    this.target.set(x, 0, z);
+    const fz = Math.min(this.view.w, this.view.h * 1.4) / (size * 2.4 + 2.5);
+    this.zoom = THREE.MathUtils.clamp(Math.max(this.zoom, fz), MIN_ZOOM, 110);
+  },
   fit(cx: number, cz: number, span: number, w: number, h: number, intro = true) {
     this.target.set(cx, 0, cz);
-    this.zoom = THREE.MathUtils.clamp(Math.min(w, h * 1.4) / (span * Math.SQRT2 + 7), MIN_ZOOM, MAX_ZOOM); // isometrik: lebar tampak ≈ √2 × lebar asli
+    this.zoom = THREE.MathUtils.clamp(Math.min(w, h * 1.4) / (span * Math.SQRT2 + 4.5), MIN_ZOOM, MAX_ZOOM); // isometrik: lebar tampak ≈ √2 × lebar asli
     if (intro) this.cur.zoom = this.zoom * 0.72;
   },
 };
@@ -44,6 +51,8 @@ const PAN_KEYS: Record<string, [number, number]> = {
 export function CameraRig() {
   const camera = useThree((s) => s.camera);
   const invalidate = useThree((s) => s.invalidate);
+  const size = useThree((s) => s.size);
+  useEffect(() => { camRig.view = { w: size.width, h: size.height }; }, [size]);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {

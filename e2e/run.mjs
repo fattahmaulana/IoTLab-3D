@@ -261,6 +261,19 @@ await test('Misi 1: siswa baru membuat LED menyala (< 3 menit) dan dapat poin', 
   await page.close();
 });
 
+await test('Hapus lewat toolbar pilihan + Bersihkan meja', async () => {
+  const page = await newPage();
+  const count = () => page.evaluate(() => window.__IOTLAB__.project.getState().project.components.length);
+  const n0 = await count();
+  await page.evaluate(() => { const s = window.__IOTLAB__.project.getState(); s.select({ kind: 'comp', id: s.project.components.find((c) => c.type === 'led').id }); });
+  await page.click('[data-testid="delete-selected"]');
+  assert((await count()) === n0 - 1, 'tombol Hapus tidak menghapus');
+  await page.click('text=Bersihkan');
+  const types = await page.evaluate(() => window.__IOTLAB__.project.getState().project.components.map((c) => c.type));
+  assert(types.length === 1 && types[0] === 'esp32', 'Bersihkan harus menyisakan ESP32 saja: ' + types);
+  await page.close();
+});
+
 await test('Undo/redo dan simpan otomatis', async () => {
   const page = await newPage();
   const n0 = await page.evaluate(() => window.__IOTLAB__.project.getState().project.components.length);

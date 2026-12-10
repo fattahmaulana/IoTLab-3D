@@ -69,7 +69,7 @@ function Left() {
   const tab = useUiStore((s) => s.leftTab);
   const set = useUiStore((s) => s.set);
   return (
-    <Tabs value={tab} onValueChange={(v) => set({ leftTab: v as LeftTab })} className="flex h-full flex-col bg-card/40">
+    <Tabs value={tab} onValueChange={(v) => set({ leftTab: v as LeftTab })} className="flex h-full flex-col">
       <div className="border-b px-2 py-1.5">
         <TabsList className="w-full">
           <TabsTrigger value="parts" className="flex-1"><BookOpen /> {t('left.parts')}</TabsTrigger>
@@ -118,7 +118,9 @@ function Right({ tabs = ['code', 'props', 'serial', 'connections', 'status'] }: 
   );
 }
 
-const Handle = () => <PanelResizeHandle className="w-px bg-border transition-colors hover:bg-primary data-[resize-handle-state=drag]:bg-primary focus-visible:w-1 focus-visible:bg-primary" />;
+const Handle = () => <PanelResizeHandle className="mx-0.5 my-6 w-1 rounded-full transition-colors hover:bg-primary/40 data-[resize-handle-state=drag]:bg-primary focus-visible:bg-primary" />;
+/** Kartu bento: tiap panel jadi kotak membulat terpisah dengan jarak di antaranya. */
+const Bento = ({ children }: { children: React.ReactNode }) => <div className="h-full overflow-hidden rounded-2xl border bg-card shadow-sm">{children}</div>;
 
 export default function App() {
   const mobile = useMediaQuery('(max-width: 767px)');
@@ -153,24 +155,24 @@ export default function App() {
       <div className="flex h-full flex-col">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-primary focus:px-3 focus:py-1 focus:text-primary-foreground">Lewati ke konten</a>
         <TopBar compact={mobile} onToggleLeft={() => toggle(left)} onToggleRight={() => toggle(right)} />
-        <main id="main" className="min-h-0 flex-1">
+        <main id="main" className="min-h-0 flex-1 px-2 pb-2">
           {mobile ? (
-            <div className="flex h-full flex-col">
-              <div className="h-[52%] min-h-0 border-b"><Center /></div>
-              <div className="min-h-0 flex-1"><Right tabs={['serial', 'code', 'status']} /></div>
+            <div className="flex h-full flex-col gap-2">
+              <div className="h-[52%] min-h-0"><Bento><Center /></Bento></div>
+              <div className="min-h-0 flex-1"><Bento><Right tabs={['serial', 'code', 'status']} /></Bento></div>
             </div>
           ) : (
             <PanelGroup direction="horizontal" autoSaveId={narrow ? 'iotlab-layout-narrow' : 'iotlab-layout'}>
-              <Panel ref={left} id="left" order={1} defaultSize={narrow ? 24 : 18} minSize={14} maxSize={32} collapsible collapsedSize={0} className="border-r">
-                <Left />
+              <Panel ref={left} id="left" order={1} defaultSize={narrow ? 24 : 18} minSize={14} maxSize={32} collapsible collapsedSize={0}>
+                <Bento><Left /></Bento>
               </Panel>
               <Handle />
               <Panel id="center" order={2} minSize={30}>
-                <Center />
+                <Bento><Center /></Bento>
               </Panel>
               <Handle />
-              <Panel ref={right} id="right" order={3} defaultSize={narrow ? 36 : 30} minSize={22} maxSize={55} collapsible collapsedSize={0} className="border-l">
-                <Right />
+              <Panel ref={right} id="right" order={3} defaultSize={narrow ? 36 : 30} minSize={22} maxSize={55} collapsible collapsedSize={0}>
+                <Bento><Right /></Bento>
               </Panel>
             </PanelGroup>
           )}
