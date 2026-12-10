@@ -22,6 +22,7 @@ import { CommandPalette } from '@/features/ui/shell/CommandPalette';
 import { HelpDialog } from '@/features/ui/shell/HelpDialog';
 import { useBuzzerAudio, useMediaQuery, useShortcuts } from '@/features/ui/shell/hooks';
 import { installSfx } from '@/features/ui/sfx';
+import { camRig } from '@/features/workbench/CameraRig';
 import { StatusBar } from '@/features/ui/shell/StatusBar';
 import { TemplatesDialog } from '@/features/ui/shell/TemplatesDialog';
 import { TopBar } from '@/features/ui/shell/TopBar';
@@ -133,7 +134,7 @@ export default function App() {
   useEffect(() => {
     if (!useGameStore.getState().onboarded) useUiStore.getState().set({ dialog: 'onboarding' });
     // Pegangan untuk test otomatis & debugging di konsol.
-    (window as unknown as Record<string, unknown>).__IOTLAB__ = { project: useProjectStore, sim: useSimStore, ui: useUiStore, game: useGameStore, world: useWorldUi, session };
+    (window as unknown as Record<string, unknown>).__IOTLAB__ = { project: useProjectStore, sim: useSimStore, ui: useUiStore, game: useGameStore, world: useWorldUi, session, cam: camRig };
   }, []);
 
   // Memilih komponen di meja langsung membuka tab Properti (kecuali sedang menulis kode).

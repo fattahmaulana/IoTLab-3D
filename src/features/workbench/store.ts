@@ -24,6 +24,9 @@ interface ProjectState {
   selected: Selection;
   wireStart: string | null;
   dragging: boolean;
+  /** Jenis komponen yang sedang ditaruh: bayangannya mengikuti kursor sampai meja diklik. */
+  placing: string | null;
+  setPlacing(type: string | null): void;
   /** Snapshot sebelum aksi beruntun (geser, slider) agar jadi satu langkah undo. */
   pending: { key: string; snap: Project } | null;
   commit(fn: (p: Project) => Project, mergeKey?: string): void;
@@ -80,6 +83,11 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   selected: null,
   wireStart: null,
   dragging: false,
+  placing: null,
+
+  setPlacing(placing) {
+    set({ placing, wireStart: null });
+  },
   pending: null,
 
   commit(fn, mergeKey) {

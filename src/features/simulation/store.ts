@@ -110,6 +110,9 @@ export const useSimStore = create<SimState>((set, get) => ({
 }));
 
 // Rangkaian berubah → hitung ulang langsung (juga saat program tidak berjalan).
+// Posisi/rotasi tidak mengubah listrik: menggeser komponen tidak perlu menghitung ulang rangkaian (mencegah lag saat drag).
+const circuitKey = (cs: { id: string; type: string; props: unknown }[]) => JSON.stringify(cs.map((c) => [c.id, c.type, c.props]));
 useProjectStore.subscribe((s, prev) => {
-  if (s.project.components !== prev.project.components || s.project.wires !== prev.project.wires) session.recompute();
+  if (s.project.wires !== prev.project.wires) return session.recompute();
+  if (s.project.components !== prev.project.components && circuitKey(s.project.components) !== circuitKey(prev.project.components)) session.recompute();
 });

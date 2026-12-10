@@ -2,14 +2,15 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Diagnostic, NetInfo, PartCtx } from '@/features/simulation/types';
 
 /** Material dibagi antar komponen agar hemat memori GPU. Gaya "clay": doff, sedikit metalik. */
 export const M = {
-  black: new THREE.MeshStandardMaterial({ color: '#23252b', roughness: 0.7 }),
+  black: new THREE.MeshStandardMaterial({ color: '#26282e', roughness: 0.55 }),
   darkPlastic: new THREE.MeshStandardMaterial({ color: '#34363e', roughness: 0.6 }),
   white: new THREE.MeshStandardMaterial({ color: '#f3f1ea', roughness: 0.55 }),
-  metal: new THREE.MeshStandardMaterial({ color: '#c9ced6', roughness: 0.38, metalness: 0.7 }),
+  metal: new THREE.MeshStandardMaterial({ color: '#d5d9df', roughness: 0.28, metalness: 0.85 }),
   tin: new THREE.MeshStandardMaterial({ color: '#c3c8cf', roughness: 0.4, metalness: 0.7 }),
   gold: new THREE.MeshStandardMaterial({ color: '#e0b64f', roughness: 0.35, metalness: 0.8 }),
   teal: new THREE.MeshStandardMaterial({ color: '#1b8a8f', roughness: 0.65 }),
@@ -65,10 +66,24 @@ export const G = {
 
 type V3 = [number, number, number];
 
-export function Box({ p, s, m, r, outline = true }: { p: V3; s: V3; m: THREE.Material; r?: V3; outline?: boolean }) {
-  return (
-    <mesh geometry={G.box} material={m} position={p} scale={s} rotation={r} castShadow receiveShadow userData={{ noOutline: !outline }} />
-  );
+const rounded = new Map<string, THREE.BufferGeometry>();
+/** Kotak bersudut membulat per ukuran (di-cache): pinggiran menangkap cahaya sehingga tampak bergradasi. */
+function roundedBox(s: V3, round: number) {
+  const key = `${s.join(',')}:${round}`;
+  let g = rounded.get(key);
+  if (!g) {
+    g = new RoundedBoxGeometry(s[0], s[1], s[2], 3, Math.min(...s) * round);
+    rounded.set(key, g);
+  }
+  return g;
+}
+
+/** `round` = besar lengkungan sudut relatif sisi terpendek (0 = kotak tajam). Kotak sangat kecil tetap tajam agar ringan. */
+export function Box({ p, s, m, r, outline = true, round = 0.22 }: { p: V3; s: V3; m: THREE.Material; r?: V3; outline?: boolean; round?: number }) {
+  if (round > 0 && Math.min(...s) >= 0.08) {
+    return <mesh geometry={roundedBox(s, round)} material={m} position={p} rotation={r} castShadow receiveShadow userData={{ noOutline: !outline }} />;
+  }
+  return <mesh geometry={G.box} material={m} position={p} scale={s} rotation={r} castShadow receiveShadow userData={{ noOutline: !outline }} />;
 }
 
 export function Cyl({ p, r = 1, h, m, rot, seg8, outline = true }: { p: V3; r?: number; h: number; m: THREE.Material; rot?: V3; seg8?: boolean; outline?: boolean }) {

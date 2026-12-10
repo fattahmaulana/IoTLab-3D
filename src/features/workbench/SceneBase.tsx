@@ -54,7 +54,7 @@ export function SceneLights({ quality, shadowScale = 80, contact = true }: { qua
   const shadows = quality === 'high';
   return (
     <>
-      <hemisphereLight args={['#ffffff', '#9aa0b4', 0.55]} />
+      <hemisphereLight args={['#fff6ea', '#8a93ab', 0.7]} />
       <directionalLight
         position={[14, 28, 12]}
         intensity={1.7}
@@ -75,7 +75,8 @@ export function SceneLights({ quality, shadowScale = 80, contact = true }: { qua
         <Lightformer form="rect" intensity={0.9} position={[14, 4, 6]} rotation-y={-Math.PI / 2} scale={[20, 6, 1]} color="#fff1df" />
         <Lightformer form="ring" intensity={1.5} position={[0, 4, 16]} scale={6} />
       </Environment>
-      {contact && quality !== 'low' && (
+      {/* ContactShadows merender ulang seluruh scene tiap frame: hanya di kualitas Tinggi agar tidak lag. */}
+      {contact && quality === 'high' && (
         <ContactShadows position={[0, 0.012, 0]} scale={shadowScale} far={6} blur={2.2} opacity={0.5} resolution={quality === 'high' ? 1024 : 512} />
       )}
     </>

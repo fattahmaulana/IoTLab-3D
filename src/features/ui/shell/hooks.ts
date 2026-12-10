@@ -37,7 +37,7 @@ export function useShortcuts() {
       if (mod || e.altKey) return;
       if (k === 'delete' || k === 'backspace') { if (pj.selected) { e.preventDefault(); pj.removeSelected(); } return; }
       if (k === 'r' && pj.selected?.kind === 'comp') { pj.rotate(pj.selected.id); return; }
-      if (k === 'escape') { if (pj.wireStart) pj.cancelWire(); else pj.select(null); return; }
+      if (k === 'escape') { if (pj.placing) pj.setPlacing(null); else if (pj.wireStart) pj.cancelWire(); else pj.select(null); return; }
       if (e.key === '?') ui.set({ dialog: 'help' });
     };
     window.addEventListener('keydown', onKey);

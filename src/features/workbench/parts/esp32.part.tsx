@@ -6,8 +6,9 @@ import * as THREE from 'three';
 // ESP32 DevKit V1 (30 pin), skala 1 unit = 10 mm. USB di kiri (−X), antena di kanan (+X).
 const W = 5.15, D = 2.85, T = 0.16, BASE = 0.3;
 const TOP = BASE + T;
-const HDR_H = 0.5;
-const PIN_Y = TOP + HDR_H + 0.12;
+const HDR_H = 0.26;
+const PIN_LEN = 0.5; // kaki header jantan yang mencuat ke atas, seperti papan asli
+const PIN_Y = TOP + HDR_H + PIN_LEN;
 const P = 0.254;
 const ROW_Z = 1.143; // jarak antar baris 0,9"
 const pinX = (i: number) => 1.306 - i * P; // i = 0 di ujung antena
@@ -51,9 +52,9 @@ const pinMat = new THREE.MeshStandardMaterial({ color: '#e0b64f', roughness: 0.3
 function Header({ z }: { z: number }) {
   return (
     <group>
-      <Box p={[pinX(7), TOP + HDR_H / 2, z]} s={[15 * P, HDR_H, 0.25]} m={M.black} />
+      <Box p={[pinX(7), TOP + HDR_H / 2, z]} s={[15 * P, HDR_H, 0.25]} m={M.black} round={0.12} />
       {Array.from({ length: 15 }, (_, i) => (
-        <Box key={i} p={[pinX(i), TOP + HDR_H + 0.06, z]} s={[0.06, 0.14, 0.06]} m={pinMat} outline={false} />
+        <Box key={i} p={[pinX(i), TOP + HDR_H + PIN_LEN / 2, z]} s={[0.065, PIN_LEN, 0.065]} m={pinMat} outline={false} />
       ))}
     </group>
   );
@@ -126,7 +127,8 @@ function ModuleTop() {
   );
 }
 
-const pcbMat = new THREE.MeshStandardMaterial({ color: '#1b2333', roughness: 0.6 });
+const pcbMat = new THREE.MeshStandardMaterial({ color: '#1e222b', roughness: 0.42, metalness: 0.15 });
+const smdTan = new THREE.MeshStandardMaterial({ color: '#c9a46a', roughness: 0.5 });
 const modulePcbMat = new THREE.MeshStandardMaterial({ color: '#16233a', roughness: 0.6 });
 const blueOn = new THREE.MeshStandardMaterial({ color: '#8cc0ff', emissive: '#2f7bff', emissiveIntensity: 3, toneMapped: false });
 const blueOff = new THREE.MeshStandardMaterial({ color: '#6d86b0', roughness: 0.3 });
@@ -136,7 +138,7 @@ function Model({ state }: { state: Record<string, unknown> }) {
   const l = Number(state.led2 ?? 0);
   return (
     <group>
-      <Box p={[0, BASE + T / 2, 0]} s={[W, T, D]} m={pcbMat} />
+      <Box p={[0, BASE + T / 2, 0]} s={[W, T, D]} m={pcbMat} round={0.45} />
       {/* kaki-kaki penyangga (seperti pin di bawah papan) */}
       {[[-2.3, -1.15], [-2.3, 1.15], [2.3, -1.15], [2.3, 1.15]].map(([x, z], i) => (
         <Cyl key={i} p={[x, BASE / 2, z]} r={0.1} h={BASE} m={M.gold} seg8 outline={false} />
@@ -146,11 +148,16 @@ function Model({ state }: { state: Record<string, unknown> }) {
       <Header z={ROW_Z} />
       {/* Modul ESP32: PCB modul, tutup logam, area antena */}
       <Box p={[1.25, TOP + 0.04, 0]} s={[2.55, 0.08, 1.8]} m={modulePcbMat} />
-      <Box p={[0.79, TOP + 0.25, 0]} s={[1.75, 0.34, 1.6]} m={M.metal} />
+      <Box p={[0.79, TOP + 0.25, 0]} s={[1.75, 0.34, 1.6]} m={M.metal} round={0.15} />
       <ModuleTop />
       {/* USB, tombol EN/BOOT, regulator, chip USB-serial */}
-      <Box p={[-2.5, TOP + 0.17, 0]} s={[0.7, 0.32, 0.85]} m={M.metal} />
-      <Box p={[-2.86, TOP + 0.17, 0]} s={[0.02, 0.18, 0.6]} m={M.black} outline={false} />
+      {/* USB-C: logam berbentuk kapsul */}
+      <Box p={[-2.45, TOP + 0.17, 0]} s={[0.8, 0.32, 0.9]} m={M.metal} round={0.5} />
+      <Box p={[-2.86, TOP + 0.17, 0]} s={[0.02, 0.14, 0.6]} m={M.black} outline={false} />
+      {/* Komponen SMD kecil: resistor, kapasitor, dioda */}
+      {[[-1.35, -0.75], [-1.2, 0.75], [-0.55, 0.78], [-0.55, -0.78], [-0.35, 0.3], [-1.95, -0.12], [-1.95, 0.12]].map(([x, z], i) => (
+        <Box key={i} p={[x, TOP + 0.04, z]} s={[0.2, 0.08, 0.11]} m={i % 3 === 0 ? smdTan : M.black} outline={false} />
+      ))}
       {[-0.58, 0.58].map((z) => (
         <group key={z}>
           <Box p={[-2.1, TOP + 0.1, z]} s={[0.42, 0.2, 0.3]} m={M.metal} />

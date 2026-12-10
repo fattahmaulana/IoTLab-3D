@@ -13,6 +13,8 @@ export function LibraryPanel() {
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<Category | 'all'>('all');
   const add = useProjectStore((s) => s.addComponent);
+  const placing = useProjectStore((s) => s.placing);
+  const setPlacing = useProjectStore((s) => s.setPlacing);
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
     return parts.filter((p) => (cat === 'all' || p.category === cat) && (!s || [p.name, p.description, ...(p.keywords ?? [])].join(' ').toLowerCase().includes(s)));
@@ -55,8 +57,10 @@ export function LibraryPanel() {
                 <button
                   draggable
                   onDragStart={(e) => { e.dataTransfer.setData('application/x-iotlab-part', p.type); e.dataTransfer.effectAllowed = 'copy'; }}
-                  onClick={() => add(p.type)}
-                  className="group flex w-full items-start gap-2.5 rounded-lg border bg-card p-2 text-left transition-all hover:border-primary/50 hover:bg-accent/50 hover:shadow-sm active:scale-[0.99]"
+                  // Mouse/sentuh: pilih lalu klik meja untuk menaruh satu. Keyboard (detail 0): langsung ditaruh.
+                  onClick={(e) => (e.detail === 0 ? add(p.type) : setPlacing(placing === p.type ? null : p.type))}
+                  aria-pressed={placing === p.type}
+                  className="group flex w-full items-start gap-2.5 rounded-lg border bg-card p-2 text-left transition-all hover:border-primary/50 hover:bg-accent/50 hover:shadow-sm active:scale-[0.99] aria-pressed:border-primary aria-pressed:bg-accent"
                   data-testid={`add-${p.type}`}
                 >
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-accent text-accent-foreground"><Icon className="h-4 w-4" /></span>
@@ -71,7 +75,7 @@ export function LibraryPanel() {
           {list.length === 0 && <li className="py-8 text-center text-sm text-muted-foreground">Tidak ada komponen “{q}”.</li>}
         </ul>
       </ScrollArea>
-      <p className="border-t px-3 py-2 text-[11px] text-muted-foreground">Klik untuk menaruh, atau seret ke meja.</p>
+      <p className="border-t px-3 py-2 text-[11px] text-muted-foreground">Klik komponen, lalu klik meja untuk menaruh. Esc untuk batal.</p>
     </div>
   );
 }

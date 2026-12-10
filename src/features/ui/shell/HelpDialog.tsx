@@ -13,9 +13,9 @@ export const SHORTCUTS: [string, string][] = [
   ['Esc', 'Batal membuat kabel / batal memilih'],
   ['Ctrl + K', 'Palet perintah'],
   ['?', 'Bantuan ini'],
-  ['Seret mouse / 1 jari', 'Putar kamera'],
-  ['Scroll / cubit', 'Zoom'],
-  ['Klik kanan + seret / 2 jari', 'Geser kamera'],
+  ['Seret meja / W A S D / panah', 'Geser kamera'],
+  ['Q / E', 'Putar kamera 90°'],
+  ['Gulir mouse / tombol + −', 'Zoom'],
 ];
 
 export function HelpDialog() {

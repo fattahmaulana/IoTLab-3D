@@ -9,7 +9,7 @@ import { useGameStore } from './store';
 
 const STEPS = [
   { icon: Cpu, title: 'Selamat datang di IoTLab 3D!', body: 'Di sini kamu merangkai komponen elektronik sungguhan dalam 3D, menulis kode, lalu melihat hasilnya bergerak. Tidak ada yang bisa rusak — bereksperimenlah!' },
-  { icon: Cable, title: '1. Rangkai', body: 'Ambil komponen dari panel kiri. Klik bola kecil (pin) lalu klik pin lain untuk membuat kabel. Merah = daya (3V3/VIN), hitam = GND, biru = digital, kuning = analog. Seret mouse untuk memutar kamera.' },
+  { icon: Cable, title: '1. Rangkai', body: 'Ambil komponen dari panel kiri. Klik bola kecil (pin) lalu klik pin lain untuk membuat kabel. Merah = daya (3V3/VIN), hitam = GND, biru = digital, kuning = analog. Seret meja atau WASD untuk menggeser, Q/E untuk memutar, gulir untuk zoom.' },
   { icon: Code2, title: '2. Tulis kode', body: 'Tab Kode di kanan berisi program. setup() berjalan sekali, loop() diulang terus. Bingung? Klik "Contoh" untuk kode siap pakai.' },
   { icon: Rocket, title: '3. Jalankan', body: 'Tekan tombol Jalankan (atau Ctrl+Enter). LED menyala, servo berputar, dan Serial Monitor menampilkan pesan. Kalau ada yang salah, IoTLab menjelaskan sebabnya.' },
   { icon: Globe2, title: '4. Lihat dunianya', body: 'Buka tab "Dunia 3D" untuk melihat rangkaianmu mengendalikan palang parkir, robot, rumah pintar, dan lampu lalu lintas. Mulai dari Misi 1 di panel kiri!' },

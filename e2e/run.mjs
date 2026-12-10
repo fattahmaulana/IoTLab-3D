@@ -265,8 +265,8 @@ await test('Undo/redo dan simpan otomatis', async () => {
   const page = await newPage();
   const n0 = await page.evaluate(() => window.__IOTLAB__.project.getState().project.components.length);
   await page.click('[data-testid="add-buzzer"]');
+  await page.click('[data-testid="bench-canvas"]', { position: { x: 120, y: 420 } });
   await page.keyboard.press('Escape');
-  await page.click('[data-testid="bench-canvas"]', { position: { x: 5, y: 5 } }).catch(() => {});
   assert((await page.evaluate(() => window.__IOTLAB__.project.getState().project.components.length)) === n0 + 1, 'komponen tidak bertambah');
   await page.keyboard.press('Control+z');
   assert((await page.evaluate(() => window.__IOTLAB__.project.getState().project.components.length)) === n0, 'undo gagal');
