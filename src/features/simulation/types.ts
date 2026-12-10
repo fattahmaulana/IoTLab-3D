@@ -122,6 +122,8 @@ export interface PartDef {
   links?(c: PartCtx): Link[];
   drivers?(c: PartCtx): Driver[];
   evaluate?(c: PartCtx): Evaluation;
+  /** true = hitung ulang di setiap perubahan pin (komponen yang mengingat urutan, mis. stepper). */
+  stepwise?: boolean;
   Model: ComponentType<ModelProps>;
 }
 

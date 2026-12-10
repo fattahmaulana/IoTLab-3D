@@ -15,8 +15,8 @@ export function resistorBands(ohms: number): { hex: string[]; names: string[] } 
 
 export const formatOhms = (o: number) => (o >= 1000 ? `${o / 1000}kΩ` : `${o}Ω`);
 
-const bodyGeo = new THREE.CapsuleGeometry(0.12, 0.42, 6, 16);
-const bandGeo = new THREE.CylinderGeometry(0.128, 0.128, 0.05, 20);
+const bodyGeo = new THREE.CapsuleGeometry(0.12, 0.42, 10, 28);
+const bandGeo = new THREE.CylinderGeometry(0.128, 0.128, 0.05, 36);
 const bandMats = new Map<string, THREE.Material>();
 const bandMat = (hex: string) => {
   if (!bandMats.has(hex)) bandMats.set(hex, new THREE.MeshStandardMaterial({ color: hex, roughness: 0.5, metalness: hex === '#c9a227' ? 0.6 : 0 }));

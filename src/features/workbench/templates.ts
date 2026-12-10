@@ -253,6 +253,50 @@ function loop() {
 }
 `),
   },
+  {
+    id: 'stepper',
+    title: 'Motor Stepper Bolak-balik',
+    level: 'Menengah',
+    description: 'Putar motor stepper 90° lalu kembali, langkah demi langkah. Lihat LED A–D di driver menyala bergantian.',
+    world: 'home',
+    project: build('Motor Stepper', 'home', [c('esp', 'esp32', 0, 0), c('st1', 'stepper', 6.8, 0.5)], [
+      ['st1:IN1', 'esp:G19'], ['st1:IN2', 'esp:G18'], ['st1:IN3', 'esp:G5'], ['st1:IN4', 'esp:G17'],
+      ['st1:GND', 'esp:GND'], ['st1:VCC', 'esp:VIN'],
+    ], `
+// Motor stepper: putar 90° searah jarum jam, lalu kembali
+const PIN = [19, 18, 5, 17]; // IN1, IN2, IN3, IN4 di driver ULN2003
+// Urutan kumparan setengah langkah: tiap baris = satu langkah kecil
+const POLA = [
+  [1, 0, 0, 0], [1, 1, 0, 0], [0, 1, 0, 0], [0, 1, 1, 0],
+  [0, 0, 1, 0], [0, 0, 1, 1], [0, 0, 0, 1], [1, 0, 0, 1],
+];
+let fase = 0;
+
+function setup() {
+  for (let i = 0; i < 4; i++) pinMode(PIN[i], OUTPUT);
+  Serial.begin(115200);
+}
+
+// jumlah positif = searah jarum jam, negatif = berlawanan
+function langkah(jumlah) {
+  const arah = jumlah > 0 ? 1 : -1;
+  for (let n = 0; n < Math.abs(jumlah); n++) {
+    fase = (fase + arah + 8) % 8;
+    for (let i = 0; i < 4; i++) digitalWrite(PIN[i], POLA[fase][i]);
+    delay(3); // makin kecil, makin cepat (minimal ±2 ms)
+  }
+}
+
+function loop() {
+  Serial.println("Putar 90 derajat");
+  langkah(1024); // 4096 langkah = 1 putaran penuh
+  delay(500);
+  Serial.println("Kembali");
+  langkah(-1024);
+  delay(500);
+}
+`),
+  },
 ];
 
 export const emptyProject = (): Project => ({

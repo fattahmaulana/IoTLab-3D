@@ -4,6 +4,7 @@ import { spawnInProcess } from '@/features/simulation/runtime/controller';
 import { getPart } from './parts';
 import { splitPinKey } from '@/features/simulation/pins';
 import { templates } from './templates';
+import { advance } from './parts/stepper.part';
 import type { SimResult } from '@/features/simulation/types';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -125,6 +126,26 @@ describe('Template berjalan', () => {
     const b = Number(s.result.states.led1.brightness);
     expect(b).toBeGreaterThan(0.3);
     expect(b).toBeLessThan(0.7);
+  });
+});
+
+describe('Motor stepper', () => {
+  it('urutan kumparan menentukan arah; lompatan berlawanan diabaikan', () => {
+    expect(advance(10, 0, 1)).toBe(11);
+    expect(advance(10, 0, 7)).toBe(9);
+    expect(advance(10, 1, 3)).toBe(12); // dua kumparan (full step) = 2 setengah langkah
+    expect(advance(10, 0, 4)).toBe(10);
+    expect(advance(10, -1, 2)).toBe(10);
+  });
+  it('template: setiap langkah terhitung, maju searah tanpa loncat', async () => {
+    const { s, results, errors } = start('stepper');
+    await sleep(600);
+    const pos = results.map((r) => Number(r.states.st1.pos));
+    expect(errors).toEqual([]);
+    expect(pos[pos.length - 1]).toBeGreaterThan(20);
+    // Fase awal maju: posisi tidak pernah mundur (langkah yang terlewat akan terbaca mundur).
+    pos.slice(1).forEach((p, i) => expect(p - pos[i]).toBeGreaterThanOrEqual(0));
+    expect(s.result.states.st1.ok).toBe(true);
   });
 });
 

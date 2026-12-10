@@ -7,10 +7,11 @@ import * as THREE from 'three';
  * Geser (seret meja / WASD / panah), putar 90° (Q / E), zoom (gulir / tombol). Semua bergerak halus.
  */
 const ELEV = Math.atan(1 / Math.SQRT2); // sudut isometrik sejati (35,26°)
-const DIST = 60;
+const DIST = 200; // jauh di belakang: kamera ortografis tidak memotong benda di sisi dekat
 const MIN_ZOOM = 12, MAX_ZOOM = 140;
 
-export const camRig = {
+/** Satu rig per kanvas: meja kerja dan Dunia 3D punya posisi kamera sendiri-sendiri. */
+const createRig = () => ({
   target: new THREE.Vector3(),
   az: Math.PI / 4,
   zoom: 45,
@@ -26,19 +27,22 @@ export const camRig = {
     const fwd = new THREE.Vector3(-Math.sin(this.cur.az), 0, -Math.cos(this.cur.az));
     this.target.addScaledVector(right, -dx / z).addScaledVector(fwd, dy / z / Math.sin(ELEV));
   },
-  /** Bingkai area (cx, cz, lebar) dengan efek zoom masuk. */
   /** Zoom halus ke satu komponen agar bentuknya terlihat jelas (tidak memperkecil jika sudah lebih dekat). */
   focus(x: number, z: number, size: number) {
     this.target.set(x, 0, z);
     const fz = Math.min(this.view.w, this.view.h * 1.4) / (size * 2.4 + 2.5);
     this.zoom = THREE.MathUtils.clamp(Math.max(this.zoom, fz), MIN_ZOOM, 110);
   },
+  /** Bingkai area (cx, cz, lebar) dengan efek zoom masuk. */
   fit(cx: number, cz: number, span: number, w: number, h: number, intro = true) {
     this.target.set(cx, 0, cz);
     this.zoom = THREE.MathUtils.clamp(Math.min(w, h * 1.4) / (span * Math.SQRT2 + 4.5), MIN_ZOOM, MAX_ZOOM); // isometrik: lebar tampak ≈ √2 × lebar asli
     if (intro) this.cur.zoom = this.zoom * 0.72;
   },
-};
+});
+export type Rig = ReturnType<typeof createRig>;
+export const camRig = createRig();
+export const worldRig = createRig();
 
 const isTyping = (e: KeyboardEvent) => {
   const t = e.target as HTMLElement | null;
@@ -48,40 +52,40 @@ const PAN_KEYS: Record<string, [number, number]> = {
   w: [0, 1], arrowup: [0, 1], s: [0, -1], arrowdown: [0, -1], a: [-1, 0], arrowleft: [-1, 0], d: [1, 0], arrowright: [1, 0],
 };
 
-export function CameraRig() {
+export function CameraRig({ rig = camRig }: { rig?: Rig }) {
   const camera = useThree((s) => s.camera);
   const invalidate = useThree((s) => s.invalidate);
   const size = useThree((s) => s.size);
-  useEffect(() => { camRig.view = { w: size.width, h: size.height }; }, [size]);
+  useEffect(() => { rig.view = { w: size.width, h: size.height }; }, [size, rig]);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key.toLowerCase();
-      if (k === 'q' && !e.repeat) camRig.rotate(-1);
-      else if (k === 'e' && !e.repeat) camRig.rotate(1);
-      else if (k in PAN_KEYS) { camRig.keys.add(k); e.preventDefault(); }
+      if (k === 'q' && !e.repeat) rig.rotate(-1);
+      else if (k === 'e' && !e.repeat) rig.rotate(1);
+      else if (k in PAN_KEYS) { rig.keys.add(k); e.preventDefault(); }
       else return;
       invalidate();
     };
-    const up = (e: KeyboardEvent) => camRig.keys.delete(e.key.toLowerCase());
-    const blur = () => camRig.keys.clear();
+    const up = (e: KeyboardEvent) => rig.keys.delete(e.key.toLowerCase());
+    const blur = () => rig.keys.clear();
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     window.addEventListener('blur', blur);
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', blur); };
-  }, [invalidate]);
+  }, [invalidate, rig]);
 
   useFrame((_, dt) => {
-    const c = camRig.cur;
-    for (const k of camRig.keys) {
+    const c = rig.cur;
+    for (const k of rig.keys) {
       const [x, y] = PAN_KEYS[k];
-      camRig.panPixels(-x * 600 * dt, y * 600 * dt);
+      rig.panPixels(-x * 600 * dt, y * 600 * dt);
     }
     const t = 1 - Math.exp(-dt * 9); // redaman: cepat di awal, halus di akhir
-    c.az += (camRig.az - c.az) * t;
-    c.zoom += (camRig.zoom - c.zoom) * t;
-    c.target.lerp(camRig.target, t);
+    c.az += (rig.az - c.az) * t;
+    c.zoom += (rig.zoom - c.zoom) * t;
+    c.target.lerp(rig.target, t);
     camera.position.set(
       c.target.x + Math.sin(c.az) * Math.cos(ELEV) * DIST,
       Math.sin(ELEV) * DIST,

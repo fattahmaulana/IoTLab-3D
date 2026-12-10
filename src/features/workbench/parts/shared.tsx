@@ -59,9 +59,9 @@ export function outlineGeo(g: THREE.BufferGeometry) {
 
 export const G = {
   box: new THREE.BoxGeometry(1, 1, 1),
-  cyl: new THREE.CylinderGeometry(1, 1, 1, 24),
+  cyl: new THREE.CylinderGeometry(1, 1, 1, 48),
   cyl8: new THREE.CylinderGeometry(1, 1, 1, 8),
-  sphere: new THREE.SphereGeometry(1, 24, 16),
+  sphere: new THREE.SphereGeometry(1, 40, 28),
 };
 
 type V3 = [number, number, number];
@@ -72,7 +72,7 @@ function roundedBox(s: V3, round: number) {
   const key = `${s.join(',')}:${round}`;
   let g = rounded.get(key);
   if (!g) {
-    g = new RoundedBoxGeometry(s[0], s[1], s[2], 3, Math.min(...s) * round);
+    g = new RoundedBoxGeometry(s[0], s[1], s[2], 5, Math.min(...s) * round);
     rounded.set(key, g);
   }
   return g;

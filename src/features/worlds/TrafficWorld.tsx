@@ -31,7 +31,7 @@ function Roads() {
         <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[-4.5 + 0, 0.021, -3.3 + i * 1.3]} material={paint}><planeGeometry args={[1.5, 0.6]} /></mesh>
       ))}
       {[[-18, -18], [18, -18], [-18, 18], [18, 18]].map(([x, z], i) => (
-        <mesh key={i} position={[x, (5 + i) / 2, z]} castShadow receiveShadow><boxGeometry args={[10, 5 + i, 10]} /><meshStandardMaterial color={['#d9cbb8', '#b8c6d9', '#d9b8c0', '#c4d9b8'][i]} /></mesh>
+        <mesh key={i} position={[x, (5 + i) / 2, z]} castShadow receiveShadow><roundedBoxGeometry args={[10, 5 + i, 10, 4, 0.6]} /><meshStandardMaterial color={['#d9cbb8', '#b8c6d9', '#d9b8c0', '#c4d9b8'][i]} /></mesh>
       ))}
     </group>
   );
@@ -41,7 +41,7 @@ function Pole({ red, yellow, green }: { red: number; yellow: number; green: numb
   return (
     <group position={[STOP_X, 0, 4.8]}>
       <mesh position={[0, 2, 0]} castShadow><cylinderGeometry args={[0.1, 0.12, 4, 12]} /><meshStandardMaterial color="#555b66" metalness={0.6} roughness={0.4} /></mesh>
-      <mesh position={[0, 4.4, 0]} castShadow><boxGeometry args={[0.55, 1.6, 0.5]} /><meshStandardMaterial color="#1f2125" /></mesh>
+      <mesh position={[0, 4.4, 0]} castShadow><roundedBoxGeometry args={[0.55, 1.6, 0.5, 4, 0.09]} /><meshStandardMaterial color="#1f2125" /></mesh>
       <Lamp color="#ff2a1a" level={red} position={[-0.27, 4.9, 0]} radius={0.17} intensity={6} />
       <Lamp color="#ffc21a" level={yellow} position={[-0.27, 4.4, 0]} radius={0.17} intensity={6} />
       <Lamp color="#2bff5a" level={green} position={[-0.27, 3.9, 0]} radius={0.17} intensity={6} />

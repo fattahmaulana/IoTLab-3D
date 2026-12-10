@@ -12,7 +12,8 @@ export interface WorkerLike {
 export type RunStatus = 'idle' | 'running' | 'paused' | 'error';
 
 export interface ControllerEvents {
-  onPins(mcu: McuState): void;
+  /** `between` = keadaan antara sejak pembaruan terakhir (urut), untuk komponen yang mengingat urutan pin. */
+  onPins(mcu: McuState, between?: McuState[]): void;
   onSerial(text: string): void;
   onWarn(text: string): void;
   onError(err: FriendlyError): void;
@@ -48,6 +49,7 @@ export class SimController {
   private watchdog: ReturnType<typeof setInterval> | null = null;
   private lastInputs = '';
   private pinFlush: ReturnType<typeof setTimeout> | null = null;
+  private between: McuState[] = [];
   status: RunStatus = 'idle';
   speed = 1;
   simTime = 0;
@@ -141,9 +143,17 @@ export class SimController {
         this.simTime = m.t;
         break;
       case 'pin':
+        if (this.pinFlush && this.between.length < 4096) this.between.push(this.mcu);
         this.mcu = { ...this.mcu, [m.pin]: m.state as McuPin };
-        // Gabungkan perubahan pin yang beruntun menjadi satu pembaruan per frame.
-        if (!this.pinFlush) this.pinFlush = setTimeout(() => { this.pinFlush = null; this.events.onPins(this.mcu); }, 0);
+        // Gabungkan perubahan pin yang beruntun menjadi satu pembaruan per frame (keadaan antara tetap diteruskan).
+        if (!this.pinFlush) {
+          this.pinFlush = setTimeout(() => {
+            this.pinFlush = null;
+            const between = this.between;
+            this.between = [];
+            this.events.onPins(this.mcu, between);
+          }, 0);
+        }
         break;
       case 'serial':
         this.events.onSerial(m.text);

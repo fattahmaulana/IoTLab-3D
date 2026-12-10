@@ -120,7 +120,12 @@ function Right({ tabs = ['code', 'props', 'serial', 'connections', 'status'] }: 
 
 const Handle = () => <PanelResizeHandle className="mx-0.5 my-6 w-1 rounded-full transition-colors hover:bg-primary/40 data-[resize-handle-state=drag]:bg-primary focus-visible:bg-primary" />;
 /** Kartu bento: tiap panel jadi kotak membulat terpisah dengan jarak di antaranya. */
-const Bento = ({ children }: { children: React.ReactNode }) => <div className="h-full overflow-hidden rounded-2xl border bg-card shadow-sm">{children}</div>;
+const Bento = ({ children, glow }: { children: React.ReactNode; glow?: boolean }) =>
+  glow ? (
+    <div className="glow-ring h-full"><div className="glow-ring-edge"><div className="h-full overflow-hidden rounded-[calc(1rem-1.5px)] bg-card">{children}</div></div></div>
+  ) : (
+    <div className="h-full overflow-hidden rounded-2xl border bg-card">{children}</div>
+  );
 
 export default function App() {
   const mobile = useMediaQuery('(max-width: 767px)');
@@ -158,17 +163,18 @@ export default function App() {
         <main id="main" className="min-h-0 flex-1 px-2 pb-2">
           {mobile ? (
             <div className="flex h-full flex-col gap-2">
-              <div className="h-[52%] min-h-0"><Bento><Center /></Bento></div>
+              <div className="h-[52%] min-h-0"><Bento glow><Center /></Bento></div>
               <div className="min-h-0 flex-1"><Bento><Right tabs={['serial', 'code', 'status']} /></Bento></div>
             </div>
           ) : (
-            <PanelGroup direction="horizontal" autoSaveId={narrow ? 'iotlab-layout-narrow' : 'iotlab-layout'}>
+            <PanelGroup direction="horizontal" style={{ overflow: 'visible' }} autoSaveId={narrow ? 'iotlab-layout-narrow' : 'iotlab-layout'}>
               <Panel ref={left} id="left" order={1} defaultSize={narrow ? 24 : 18} minSize={14} maxSize={32} collapsible collapsedSize={0}>
                 <Bento><Left /></Bento>
               </Panel>
               <Handle />
-              <Panel id="center" order={2} minSize={30}>
-                <Bento><Center /></Bento>
+              {/* overflow terlihat: cahaya kabur cincin meja kerja boleh keluar dari batas panel */}
+              <Panel id="center" order={2} minSize={30} style={{ overflow: 'visible' }}>
+                <Bento glow><Center /></Bento>
               </Panel>
               <Handle />
               <Panel ref={right} id="right" order={3} defaultSize={narrow ? 36 : 30} minSize={22} maxSize={55} collapsible collapsedSize={0}>

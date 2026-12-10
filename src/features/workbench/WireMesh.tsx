@@ -5,11 +5,11 @@ import type { Wire } from '@/features/simulation/types';
 import { hashString, wireCurve } from './geometry';
 import { OUTLINE, outlineGeo } from './parts/shared';
 
-const tipGeo = new THREE.CylinderGeometry(0.03, 0.03, 0.3, 8);
+const tipGeo = new THREE.CylinderGeometry(0.03, 0.03, 0.3, 16);
 const housingGeo = new THREE.BoxGeometry(0.2, 0.42, 0.2);
 const tipMat = new THREE.MeshStandardMaterial({ color: '#d7d9de', metalness: 1, roughness: 0.25 });
 const housingMat = new THREE.MeshStandardMaterial({ color: '#202024', roughness: 0.6 });
-const dotGeo = new THREE.SphereGeometry(0.07, 8, 6);
+const dotGeo = new THREE.SphereGeometry(0.07, 16, 12);
 const dotMat = new THREE.MeshBasicMaterial({ color: '#fff7a8', toneMapped: false });
 const DOTS = 4;
 const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
@@ -39,7 +39,7 @@ export const WireMesh = memo(function WireMesh({ wire, a, b, selected, flowing, 
   // Hanya dibangun ulang bila ujung kabel benar-benar berpindah.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const curve = useMemo(() => wireCurve(a, b, hashString(wire.id)), [a.x, a.y, a.z, b.x, b.y, b.z, wire.id]);
-  const geo = useMemo(() => new THREE.TubeGeometry(curve, 48, 0.055, 8, false), [curve]);
+  const geo = useMemo(() => new THREE.TubeGeometry(curve, 64, 0.055, 12, false), [curve]);
   const hitGeo = useMemo(() => new THREE.TubeGeometry(curve, 24, 0.16, 6, false), [curve]);
   useEffect(() => () => { geo.dispose(); hitGeo.dispose(); }, [geo, hitGeo]);
   const line = useMemo(() => outlineGeo(geo), [geo]);

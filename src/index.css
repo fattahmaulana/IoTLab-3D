@@ -1,8 +1,7 @@
-@import '@fontsource/inter/latin-400.css';
-@import '@fontsource/inter/latin-500.css';
-@import '@fontsource/inter/latin-600.css';
-@import '@fontsource/inter/latin-700.css';
-@import '@fontsource/inter/latin-800.css';
+@import '@fontsource/lexend/latin-400.css';
+@import '@fontsource/lexend/latin-500.css';
+@import '@fontsource/lexend/latin-600.css';
+@import '@fontsource/lexend/latin-700.css';
 @import '@fontsource/jetbrains-mono/latin-400.css';
 @import '@fontsource/jetbrains-mono/latin-600.css';
 
@@ -40,30 +39,30 @@
     color-scheme: light;
   }
   .dark {
-    --background: 240 6% 4%;
-    --foreground: 0 0% 95%;
-    --card: 240 5% 7%;
-    --card-foreground: 0 0% 95%;
-    --popover: 240 5% 8%;
-    --popover-foreground: 0 0% 95%;
-    --primary: 32 95% 56%;
-    --primary-foreground: 24 60% 6%;
-    --secondary: 240 4% 13%;
-    --secondary-foreground: 0 0% 92%;
-    --muted: 240 4% 11%;
-    --muted-foreground: 240 4% 64%;
-    --accent: 30 35% 13%;
-    --accent-foreground: 34 95% 72%;
+    --background: 220 10% 3%;
+    --foreground: 40 10% 93%;
+    --card: 220 9% 6.5%;
+    --card-foreground: 40 10% 93%;
+    --popover: 220 9% 8%;
+    --popover-foreground: 40 10% 93%;
+    --primary: 38 100% 57%;
+    --primary-foreground: 30 60% 6%;
+    --secondary: 220 7% 12%;
+    --secondary-foreground: 40 8% 90%;
+    --muted: 220 7% 10%;
+    --muted-foreground: 220 6% 60%;
+    --accent: 38 40% 12%;
+    --accent-foreground: 40 95% 70%;
     --destructive: 358 75% 62%;
     --destructive-foreground: 240 30% 8%;
     --warning: 38 92% 55%;
     --warning-foreground: 40 95% 75%;
     --success: 152 55% 50%;
     --success-foreground: 240 30% 8%;
-    --border: 240 4% 14%;
-    --input: 240 4% 20%;
-    --ring: 32 95% 56%;
-    --canvas-bg: #0c0d11;
+    --border: 220 7% 13%;
+    --input: 220 7% 18%;
+    --ring: 38 100% 57%;
+    --canvas-bg: #0b0c0f;
     color-scheme: dark;
   }
   * {
@@ -76,7 +75,6 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
-    font-feature-settings: 'cv11', 'ss01';
     overscroll-behavior: none;
   }
   :focus-visible {
@@ -103,4 +101,59 @@
 }
 .cm-editor.cm-focused {
   outline: none;
+}
+
+/*
+ * Cincin "kabel pelangi" di sekeliling meja kerja: warna jumper merah–kuning–hijau–biru–ungu berputar pelan.
+ * Hemat: yang berputar hanya transform (dikerjakan GPU, tanpa gambar ulang); cahaya kabur di luar diam, digambar sekali.
+ */
+.glow-ring {
+  position: relative;
+  isolation: isolate;
+  border-radius: 1rem;
+}
+.glow-ring::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(135deg, #ff5a4d, #ffb224 30%, #3ddc84 55%, #3da5ff 75%, #a78bfa);
+  filter: blur(16px);
+  opacity: 0.4;
+}
+:root:not(.dark) .glow-ring::after {
+  opacity: 0.25;
+}
+.glow-ring-edge {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  padding: 1.5px;
+}
+.glow-ring-edge::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150vmax;
+  height: 150vmax;
+  margin: -75vmax 0 0 -75vmax;
+  background: conic-gradient(#ff5a4d, #ffb224, #3ddc84, #3da5ff, #a78bfa, #ff5a4d);
+  animation: ring-spin 9s linear infinite;
+  will-change: transform;
+}
+.glow-ring-edge > * {
+  position: relative;
+}
+@keyframes ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glow-ring-edge::before {
+    animation: none;
+  }
 }

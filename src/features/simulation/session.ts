@@ -1,7 +1,8 @@
 import { SimController, type RunStatus, type WorkerLike, spawnBlobWorker } from './runtime/controller';
 import type { FriendlyError } from './runtime/errors';
 import { solve } from './solver';
-import type { PlacedComponent, Props, SimResult, Wire } from './types';
+import type { McuState, PlacedComponent, Props, SimResult, Wire } from './types';
+import { getPart } from '@/features/workbench/parts';
 
 export interface SessionEvents {
   onResult(r: SimResult): void;
@@ -29,7 +30,7 @@ export class SimSession {
   ) {
     this.controller = new SimController(
       {
-        onPins: () => this.recompute(),
+        onPins: (_, between) => this.recompute(between),
         onSerial: (t) => events.onSerial(t),
         onWarn: (t) => events.onWarn(t),
         onError: (e) => events.onError(e),
@@ -44,12 +45,16 @@ export class SimSession {
     this.result = this.compute();
   }
 
-  private compute(): SimResult {
+  private compute(mcu = this.controller.pins): SimResult {
     const { components, wires } = this.circuit();
-    return solve({ components, wires, mcu: this.controller.pins, inputs: this.inputs, burned: this.burned, prev: this.result });
+    return solve({ components, wires, mcu, inputs: this.inputs, burned: this.burned, prev: this.result });
   }
 
-  recompute() {
+  recompute(between: McuState[] = []) {
+    // Komponen yang menghitung urutan (stepper) harus melihat setiap keadaan antara, bukan hanya yang terakhir.
+    if (between.length && this.circuit().components.some((c) => getPart(c.type)?.stepwise)) {
+      for (const mcu of between) this.result = this.compute(mcu);
+    }
     let r = this.compute();
     if (r.newlyBurned.length) {
       r.newlyBurned.forEach((id) => this.burned.add(id));

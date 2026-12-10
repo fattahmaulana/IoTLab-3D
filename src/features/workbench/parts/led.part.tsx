@@ -10,9 +10,9 @@ export const LED_COLORS: Record<string, { hex: string; glow: string; vf: number;
   blue: { hex: '#2f7bff', glow: '#3d8bff', vf: 2.8, label: 'Biru' },
 };
 
-const domeGeo = new THREE.SphereGeometry(0.25, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
-const bodyGeo = new THREE.CylinderGeometry(0.25, 0.25, 0.6, 24);
-const rimGeo = new THREE.CylinderGeometry(0.29, 0.29, 0.08, 24);
+const domeGeo = new THREE.SphereGeometry(0.25, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2);
+const bodyGeo = new THREE.CylinderGeometry(0.25, 0.25, 0.6, 40);
+const rimGeo = new THREE.CylinderGeometry(0.29, 0.29, 0.08, 40);
 const BODY_Y = 0.55;
 
 function Model({ props, state }: { props: Record<string, unknown>; state: Record<string, unknown> }) {

@@ -23,7 +23,7 @@ function boardPins(c: PlacedComponent, comps: PlacedComponent[], wires: Wire[]) 
     const pin = ca === board.id && near.has(cb) ? pa : cb === board.id && near.has(ca) ? pb : null;
     if (pin) labels.add(def.pins.find((p) => p.id === pin)?.label ?? pin);
   }
-  return [...labels].join(' · ');
+  return [...labels].join(', ');
 }
 
 const COLORS = ['#a855f7', '#f59e0b', '#f97316', '#3b82f6', '#14b8a6'];
@@ -60,7 +60,7 @@ export function Callouts({ comps, wires }: { comps: PlacedComponent[]; wires: Wi
         const label: [number, number, number] = [gx + dx * 1.1, def.size[1] + 2.4 + (i % 3) * 1.1, gz + dz * 1.1];
         const title = cs.length > 1 ? `${cs.length} ${def.name}` : c.type === 'led' ? `LED ${LED_COLORS[String(c.props.color ?? 'red')]?.label ?? ''}` : def.name;
         const Icon = PART_ICONS[c.type];
-        const sub = c.type === 'esp32' ? 'Wi-Fi + Bluetooth · 3,3V' : pins.join(' | ');
+        const sub = c.type === 'esp32' ? 'Wi-Fi dan Bluetooth, logika 3,3V' : pins.join('; ');
         return (
           <group key={c.id}>
             {cs.map((m) => {
@@ -79,7 +79,7 @@ export function Callouts({ comps, wires }: { comps: PlacedComponent[]; wires: Wi
               <div className="flex w-max max-w-[200px] gap-2 rounded-xl border border-border/70 bg-card/95 px-2.5 py-2 text-card-foreground shadow-[0_6px_20px_-8px_rgba(0,0,0,0.35)]">
                 {Icon && <Icon className="mt-0.5 h-4 w-4 shrink-0" style={{ color }} />}
                 <div className="min-w-0">
-                  <p className="truncate text-[11px] font-extrabold uppercase tracking-wide">{title}</p>
+                  <p className="truncate text-xs font-semibold">{title}</p>
                   <p className="font-mono text-[10px] leading-snug text-muted-foreground">{sub}</p>
                 </div>
               </div>

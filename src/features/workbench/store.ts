@@ -235,13 +235,18 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let warned = false;
+function saveNow() {
+  clearTimeout(saveTimer);
+  saveTimer = undefined;
+  if (!storage.set(SAVE_KEY, useProjectStore.getState().project) && !warned) {
+    warned = true;
+    toast.warning('Proyek tidak bisa disimpan otomatis', { description: 'Penyimpanan browser penuh atau diblokir.' });
+  }
+}
 useProjectStore.subscribe((s, prev) => {
   if (s.project === prev.project) return;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    if (!storage.set(SAVE_KEY, useProjectStore.getState().project) && !warned) {
-      warned = true;
-      toast.warning('Proyek tidak bisa disimpan otomatis', { description: 'Penyimpanan browser penuh atau diblokir.' });
-    }
-  }, 400);
+  saveTimer = setTimeout(saveNow, 400);
 });
+// Tab ditutup/dimuat ulang sebelum jeda 400 ms selesai: simpan sekarang agar perubahan terakhir tidak hilang.
+if (typeof window !== 'undefined') window.addEventListener('pagehide', () => { if (saveTimer !== undefined) saveNow(); });

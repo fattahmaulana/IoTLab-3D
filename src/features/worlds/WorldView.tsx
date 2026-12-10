@@ -1,6 +1,7 @@
 import { Suspense, useEffect } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
+import { CameraRig, worldRig } from '@/features/workbench/CameraRig';
+import { CameraToolbar } from '@/features/workbench/WorkbenchCanvas';
 import * as THREE from 'three';
 import { Camera, ImageDown, Info, RotateCcw } from 'lucide-react';
 import type { WorldId } from '@/features/simulation/types';
@@ -64,6 +65,15 @@ function Controls({ world }: { world: WorldId }) {
   return null;
 }
 
+/** Seret untuk menggeser kamera dunia (tidak ada objek yang diseret di Dunia 3D). */
+function dragPan(e: PointerEvent) {
+  let x = e.clientX, y = e.clientY;
+  const move = (ev: PointerEvent) => { worldRig.panPixels(ev.clientX - x, ev.clientY - y); x = ev.clientX; y = ev.clientY; };
+  const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+}
+
 export function WorldView() {
   const world = useProjectStore((s) => s.project.world);
   const setWorld = useProjectStore((s) => s.setWorld);
@@ -92,13 +102,14 @@ export function WorldView() {
           <Tip label="Simpan screenshot"><Button size="iconSm" variant="ghost" aria-label="Simpan screenshot" onClick={() => window.dispatchEvent(new Event('iotlab:screenshot'))}><ImageDown /></Button></Tip>
         </div>
       </div>
-      <div className="relative min-h-0 flex-1">
+      <div className="relative min-h-0 flex-1" onWheel={(e) => worldRig.zoomBy(Math.exp(-e.deltaY * 0.0012))} onPointerDown={(e) => { if (e.button === 0) dragPan(e.nativeEvent); }}>
         <Canvas
           key={world}
           shadows={quality !== 'low'}
           dpr={dprFor(quality)}
-          camera={{ position: [-14, 11, 16], fov: 45, near: 0.1, far: 500 }}
-          gl={{ antialias: quality !== 'low', toneMapping: THREE.ACESFilmicToneMapping, preserveDrawingBuffer: true }}
+          orthographic
+          camera={{ position: [100, 115, 100], zoom: 20, near: 1, far: 900 }}
+          gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, preserveDrawingBuffer: true }}
           data-testid="world-canvas"
         >
           <color attach="background" args={['#a9d2f5']} />
@@ -107,10 +118,13 @@ export function WorldView() {
             <WorldScene world={world} cam={cam} />
             <IllustrationStyle quality={quality} />
           </Suspense>
-          <OrbitControls makeDefault enableDamping maxPolarAngle={Math.PI / 2.05} minDistance={2} maxDistance={120} />
+          <CameraRig rig={worldRig} />
           <ScreenshotBridge name={world} />
         </Canvas>
-        <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-col items-start gap-1.5">
+        <div className="absolute bottom-3 right-3 z-20">
+          <CameraToolbar rig={worldRig} onHome={() => window.dispatchEvent(new Event('iotlab:world-home'))} />
+        </div>
+        <div className="pointer-events-none absolute bottom-3 left-3 right-56 flex flex-col items-start gap-1.5">
           {readout && <div className="rounded-md bg-background/85 px-2.5 py-1 font-mono text-xs shadow-sm backdrop-blur" aria-live="polite" data-testid="world-readout">{readout}</div>}
           <div className="flex items-start gap-1.5 rounded-md bg-background/85 px-2.5 py-1 text-[11px] text-muted-foreground shadow-sm backdrop-blur">
             <Info className="mt-px h-3.5 w-3.5 shrink-0" /> {meta.needs}

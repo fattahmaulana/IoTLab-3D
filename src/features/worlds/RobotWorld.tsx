@@ -20,16 +20,16 @@ function Robot({ spinL, spinR, bump }: { spinL: React.MutableRefObject<number>; 
   useFrame(() => { if (flash.current) flash.current.emissiveIntensity = bump.current * 3; });
   return (
     <group>
-      <mesh position={[0, 0.55, 0]} castShadow><boxGeometry args={[2.0, 0.15, 1.3]} /><meshStandardMaterial color="#b3262b" roughness={0.5} /></mesh>
-      <mesh position={[0.1, 0.72, 0]} castShadow><boxGeometry args={[0.7, 0.18, 0.55]} /><meshStandardMaterial color="#0f7d86" /></mesh>
-      <mesh position={[-0.55, 0.78, 0]} castShadow><boxGeometry args={[0.6, 0.3, 0.9]} /><meshStandardMaterial color="#222" /></mesh>
+      <mesh position={[0, 0.55, 0]} castShadow><roundedBoxGeometry args={[2.0, 0.15, 1.3, 4, 0.027]} /><meshStandardMaterial color="#b3262b" roughness={0.5} /></mesh>
+      <mesh position={[0.1, 0.72, 0]} castShadow><roundedBoxGeometry args={[0.7, 0.18, 0.55, 4, 0.032]} /><meshStandardMaterial color="#0f7d86" /></mesh>
+      <mesh position={[-0.55, 0.78, 0]} castShadow><roundedBoxGeometry args={[0.6, 0.3, 0.9, 4, 0.054]} /><meshStandardMaterial color="#222" /></mesh>
       {/* Sensor ultrasonik di depan */}
       <group position={[1.02, 0.75, 0]}>
-        <mesh><boxGeometry args={[0.05, 0.22, 0.5]} /><meshStandardMaterial color="#1d4fa3" /></mesh>
+        <mesh><roundedBoxGeometry args={[0.05, 0.22, 0.5, 4, 0.009]} /><meshStandardMaterial color="#1d4fa3" /></mesh>
         <mesh position={[0.08, 0, 0.13]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.08, 0.08, 0.12, 14]} /><meshStandardMaterial color="#c9ccd2" metalness={1} roughness={0.3} /></mesh>
         <mesh position={[0.08, 0, -0.13]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.08, 0.08, 0.12, 14]} /><meshStandardMaterial color="#c9ccd2" metalness={1} roughness={0.3} /></mesh>
       </group>
-      <mesh position={[0, 0.66, 0]}><boxGeometry args={[2.04, 0.04, 1.34]} /><meshStandardMaterial ref={flash} color="#b3262b" emissive="#ff4444" emissiveIntensity={0} transparent opacity={0.4} /></mesh>
+      <mesh position={[0, 0.66, 0]}><roundedBoxGeometry args={[2.04, 0.04, 1.34, 4, 0.007]} /><meshStandardMaterial ref={flash} color="#b3262b" emissive="#ff4444" emissiveIntensity={0} transparent opacity={0.4} /></mesh>
       <Wheel position={[0.45, 0.33, 0.8]} r={0.33} w={0.2} spin={spinR} />
       <Wheel position={[0.45, 0.33, -0.8]} r={0.33} w={0.2} spin={spinL} />
       <mesh position={[-0.75, 0.12, 0]}><sphereGeometry args={[0.12, 12, 8]} /><meshStandardMaterial color="#888" metalness={0.8} /></mesh>
@@ -102,10 +102,10 @@ export function RobotWorld({ cam }: { cam: CamMode }) {
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[AW * 2, AD * 2]} /><meshStandardMaterial color="#dfe3ea" roughness={0.9} /></mesh>
       <gridHelper args={[AW * 2, 20, '#b8bfcc', '#cdd2dc']} position={[0, 0.01, 0]} scale={[1, 1, AD / AW]} />
       {WALLS.map((w, i) => (
-        <mesh key={`w${i}`} material={wallMat} position={[w.x, 0.6, w.z]} castShadow receiveShadow><boxGeometry args={[w.w, 1.2, w.d]} /></mesh>
+        <mesh key={`w${i}`} material={wallMat} position={[w.x, 0.6, w.z]} castShadow receiveShadow><roundedBoxGeometry args={[w.w, 1.2, w.d, 4, Math.min(w.w, 1.2, w.d) * 0.15]} /></mesh>
       ))}
       {OBSTACLES.map((o, i) => (
-        <mesh key={`o${i}`} material={obsMats[i % obsMats.length]} position={[o.x, 0.9, o.z]} castShadow receiveShadow><boxGeometry args={[o.w, 1.8, o.d]} /></mesh>
+        <mesh key={`o${i}`} material={obsMats[i % obsMats.length]} position={[o.x, 0.9, o.z]} castShadow receiveShadow><roundedBoxGeometry args={[o.w, 1.8, o.d, 4, Math.min(o.w, o.d) * 0.12]} /></mesh>
       ))}
       <group ref={g}>
         <Robot spinL={spinL} spinR={spinR} bump={bump} />

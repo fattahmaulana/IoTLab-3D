@@ -15,7 +15,7 @@ const bedMat = new THREE.MeshStandardMaterial({ color: '#f5f5f5', roughness: 0.9
 
 type V3 = [number, number, number];
 const B = ({ p, s, m }: { p: V3; s: V3; m: THREE.Material }) => (
-  <mesh material={m} position={p} castShadow receiveShadow><boxGeometry args={s} /></mesh>
+  <mesh material={m} position={p} castShadow receiveShadow><roundedBoxGeometry args={[...s, 4, Math.min(...s) * 0.18]} /></mesh>
 );
 
 /** Dinding dengan lubang jendela, disusun dari balok. */
@@ -60,7 +60,7 @@ function House({ lamp1, lamp2 }: { lamp1: number; lamp2: number }) {
         </group>
       ))}
       {/* Sensor cahaya di atap */}
-      <mesh position={[3.6, 2.7, -2.6]}><boxGeometry args={[0.3, 0.1, 0.2]} /><meshStandardMaterial color="#1d4fa3" /></mesh>
+      <mesh position={[3.6, 2.7, -2.6]}><roundedBoxGeometry args={[0.3, 0.1, 0.2, 4, 0.018]} /><meshStandardMaterial color="#1d4fa3" /></mesh>
       <mesh position={[3.6, 2.78, -2.6]}><cylinderGeometry args={[0.05, 0.05, 0.04, 12]} /><meshStandardMaterial color="#e0773a" /></mesh>
     </group>
   );
@@ -113,7 +113,7 @@ export function HomeWorld({ cam }: { cam: CamMode }) {
       <House lamp1={l1} lamp2={l2} />
       {[[-7, -5], [7, -6], [-8, 4], [8, 5]].map(([x, z], i) => (
         <group key={i} position={[x, 0, z]}>
-          <mesh position={[0, 0.8, 0]} castShadow><cylinderGeometry args={[0.15, 0.2, 1.6, 8]} /><meshStandardMaterial color="#7a5232" /></mesh>
+          <mesh position={[0, 0.8, 0]} castShadow><cylinderGeometry args={[0.15, 0.2, 1.6, 32]} /><meshStandardMaterial color="#7a5232" /></mesh>
           <mesh position={[0, 2.2, 0]} castShadow><icosahedronGeometry args={[1.1, 1]} /><meshStandardMaterial color="#3f8f3f" flatShading /></mesh>
         </group>
       ))}

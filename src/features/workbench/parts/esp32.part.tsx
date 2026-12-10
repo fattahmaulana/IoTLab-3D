@@ -68,10 +68,10 @@ function Silkscreen() {
     g.fillStyle = '#ffffff';
     g.strokeStyle = '#ffffff';
     g.textAlign = 'center';
-    g.font = '700 15px Inter, sans-serif';
+    g.font = '700 15px Lexend, sans-serif';
     TOP_ROW.forEach((l, i) => g.fillText(l, X(pinX(i)), Z(-ROW_Z) + 42));
     BOTTOM_ROW.forEach((l, i) => g.fillText(l, X(pinX(i)), Z(ROW_Z) - 30));
-    g.font = '600 15px Inter, sans-serif';
+    g.font = '600 15px Lexend, sans-serif';
     g.fillText('EN', X(-2.1), Z(-0.75));
     g.fillText('BOOT', X(-2.1), Z(0.98));
     g.fillText('PWR', X(-1.62), Z(-0.28));
@@ -94,9 +94,9 @@ function ModuleTop() {
     g.fillRect(0, 0, 512, 300);
     g.fillStyle = '#5b616b';
     g.textAlign = 'center';
-    g.font = '800 64px Inter, sans-serif';
+    g.font = '700 64px Lexend, sans-serif';
     g.fillText('ESP32', 256, 140);
-    g.font = '600 30px Inter, sans-serif';
+    g.font = '600 30px Lexend, sans-serif';
     g.fillText('Wi-Fi · Bluetooth', 256, 200);
     g.strokeStyle = '#a3a8b0';
     g.lineWidth = 6;

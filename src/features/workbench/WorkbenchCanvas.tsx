@@ -17,7 +17,7 @@ import { dprFor, IllustrationStyle, SceneLights } from './SceneBase';
 import { Callouts } from './Callouts';
 import { pinPosByKey } from './geometry';
 import { useProjectStore } from './store';
-import { CameraRig, camRig } from './CameraRig';
+import { CameraRig, camRig, type Rig } from './CameraRig';
 
 const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
@@ -84,17 +84,17 @@ function Table({ dark, onClick }: { dark: boolean; onClick(p: THREE.Vector3): vo
       >
         <boxGeometry args={[240, 1.2, 240]} />
         {/* Tanpa pencahayaan: warna meja rata persis seperti ilustrasi, tidak jadi abu-abu karena lampu. */}
-        <meshBasicMaterial color={dark ? '#14161b' : '#f6eedf'} toneMapped={false} />
+        <meshBasicMaterial color={dark ? '#0d0f12' : '#f6eedf'} toneMapped={false} />
       </mesh>
       <Grid
         position={[0, 0.006, 0]}
         args={[82, 54]}
         cellSize={1}
         cellThickness={0.6}
-        cellColor={dark ? '#23262f' : '#e6d6bb'}
+        cellColor={dark ? '#1a1d23' : '#e6d6bb'}
         sectionSize={5}
         sectionThickness={1}
-        sectionColor={dark ? '#343947' : '#d9c29c'}
+        sectionColor={dark ? '#282c35' : '#d9c29c'}
         fadeDistance={110}
         fadeStrength={1.2}
       />
@@ -161,7 +161,7 @@ function Scene({ callouts }: { callouts: boolean }) {
 
   return (
     <>
-      <color attach="background" args={[dark ? '#14161b' : '#f6eedf']} />
+      <color attach="background" args={[dark ? '#0d0f12' : '#f6eedf']} />
       <SceneLights quality={quality} contact={false} />
       <IllustrationStyle quality={quality} />
       <Table
@@ -252,6 +252,25 @@ function SelectionBar({ comp }: { comp?: { id: string; type: string } }) {
   );
 }
 
+/** Tombol kamera (putar, zoom, bingkai) — dipakai meja kerja dan Dunia 3D. */
+export function CameraToolbar({ rig, onHome }: { rig: Rig; onHome(): void }) {
+  return (
+    <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border bg-background/90 p-1 shadow-md backdrop-blur" role="toolbar" aria-label="Kamera">
+      {([
+        [RotateCcw, 'Putar kiri (Q)', () => rig.rotate(-1)],
+        [RotateCw, 'Putar kanan (E)', () => rig.rotate(1)],
+        [Minus, 'Perkecil', () => rig.zoomBy(1 / 1.3)],
+        [Plus, 'Perbesar', () => rig.zoomBy(1.3)],
+        [Focus, 'Bingkai semua', onHome],
+      ] as const).map(([Icon, label, fn]) => (
+        <button key={label} type="button" onClick={fn} aria-label={label} title={label} className="grid h-8 w-8 place-items-center rounded-full transition-colors hover:bg-accent hover:text-primary">
+          <Icon className="h-4 w-4" />
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function WorkbenchCanvas() {
   const quality = useUiStore((s) => s.quality);
   const wireStart = useProjectStore((s) => s.wireStart);
@@ -284,7 +303,7 @@ export function WorkbenchCanvas() {
         shadows={quality === 'high'}
         dpr={dprFor(quality)}
         orthographic
-        camera={{ position: [30, 35, 30], zoom: 30, near: 0.1, far: 400 }}
+        camera={{ position: [100, 115, 100], zoom: 30, near: 1, far: 900 }}
         gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, powerPreference: 'high-performance' }}
         data-testid="bench-canvas"
       >
@@ -318,19 +337,7 @@ export function WorkbenchCanvas() {
             Seret atau WASD untuk menggeser · Q / E untuk memutar · Gulir untuk zoom
           </p>
         )}
-        <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border bg-background/90 p-1 shadow-md backdrop-blur" role="toolbar" aria-label="Kamera">
-          {([
-            [RotateCcw, 'Putar kiri (Q)', () => camRig.rotate(-1)],
-            [RotateCw, 'Putar kanan (E)', () => camRig.rotate(1)],
-            [Minus, 'Perkecil', () => camRig.zoomBy(1 / 1.3)],
-            [Plus, 'Perbesar', () => camRig.zoomBy(1.3)],
-            [Focus, 'Bingkai semua', () => window.dispatchEvent(new Event('iotlab:camera-reset'))],
-          ] as const).map(([Icon, label, fn]) => (
-            <button key={label} type="button" onClick={fn} aria-label={label} title={label} className="grid h-8 w-8 place-items-center rounded-full transition-colors hover:bg-accent hover:text-primary">
-              <Icon className="h-4 w-4" />
-            </button>
-          ))}
-        </div>
+        <CameraToolbar rig={camRig} onHome={() => window.dispatchEvent(new Event('iotlab:camera-reset'))} />
       </div>
       {placing && (
         <div className="pointer-events-none absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-2 rounded-full border bg-background/90 px-3 py-1.5 text-xs font-medium shadow-md backdrop-blur" role="status">

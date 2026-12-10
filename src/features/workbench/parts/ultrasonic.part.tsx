@@ -16,7 +16,7 @@ function Transducer({ x }: { x: number }) {
   );
 }
 
-const waveGeo = new THREE.TorusGeometry(0.7, 0.04, 6, 32, Math.PI);
+const waveGeo = new THREE.TorusGeometry(0.7, 0.04, 10, 64, Math.PI);
 const WAVES = 3;
 
 /** Gelombang suara yang bergerak menjauh dari sensor saat aktif. */
