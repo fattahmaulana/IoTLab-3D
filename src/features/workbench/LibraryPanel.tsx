@@ -41,7 +41,7 @@ export function LibraryPanel() {
               key={c}
               onClick={() => setCat(c)}
               aria-pressed={cat === c}
-              className={cn('rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors', cat === c ? 'border-primary bg-primary text-primary-foreground' : 'hover:bg-accent')}
+              className={cn('label-mono rounded-sm border px-1.5 py-0.5 transition-colors', cat === c ? 'border-primary bg-primary text-primary-foreground' : 'hover:bg-accent')}
             >
               {c === 'all' ? 'Semua' : CATEGORY_LABEL[c]}
             </button>
@@ -65,7 +65,7 @@ export function LibraryPanel() {
                 >
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-accent text-accent-foreground"><Icon className="h-4 w-4" /></span>
                   <span className="min-w-0">
-                    <span className="block text-sm font-medium leading-tight">{p.name}</span>
+                    <span className="block font-serif text-[18px] leading-tight">{p.name}</span>
                     <span className="line-clamp-2 text-[11px] leading-snug text-muted-foreground">{p.description}</span>
                   </span>
                 </button>

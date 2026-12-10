@@ -21,6 +21,12 @@ export const sceneLink = {
  */
 export interface Obstacle { x: number; z: number; dx: number; dz: number; halfLen: number; halfWid: number }
 export const obstacles = new Map<string, Obstacle>();
+/** Sensor ultrasonik yang jaraknya diisi properti lain (mis. robot di arena), dilewati SceneSensors. */
+export const claimed = new Set<string>();
+/** Terang siang 0–1 dari properti Siang & Malam (null = tidak ada): meredupkan cahaya adegan. */
+export const sky = { daylight: null as number | null };
+/** Jarak dari pusat modul ke muka transduser HC-SR04 (sensor mengukur dari sini). */
+export const US_FRONT = 1.2;
 
 const v = new THREE.Vector3();
 const q = new THREE.Quaternion();
@@ -86,9 +92,10 @@ export function SceneSensors() {
     }
     had.current = true;
     for (const c of sceneLink.comps()) {
-      if (c.type !== 'ultrasonic') continue;
+      if (c.type !== 'ultrasonic' || claimed.has(c.id)) continue;
       const a = (c.rot * Math.PI) / 2; // sensor menghadap −z lokal
-      writeInput(c.id, 'distance', sonarDistance(c.x, c.z, -Math.sin(a), -Math.cos(a), obstacles.values()));
+      const fx = -Math.sin(a), fz = -Math.cos(a);
+      writeInput(c.id, 'distance', sonarDistance(c.x + fx * US_FRONT, c.z + fz * US_FRONT, fx, fz, obstacles.values()));
     }
   });
   return null;
@@ -115,14 +122,14 @@ function Wheel({ position, r, w, spin }: { position: [number, number, number]; r
   );
 }
 
-export function Car({ body, spin }: { body: THREE.Material; spin: React.MutableRefObject<number> }) {
+export function Car({ body, spin, tail = tailMat }: { body: THREE.Material; spin: React.MutableRefObject<number>; tail?: THREE.Material }) {
   return (
     <group>
       <Box p={[0, 0.62, 0]} s={[4.2, 0.62, 1.8]} m={body} round={0.3} />
       <Box p={[-0.25, 1.15, 0]} s={[2.2, 0.55, 1.6]} m={body} round={0.3} />
       <Box p={[-0.25, 1.16, 0]} s={[2.26, 0.4, 1.64]} m={glass} outline={false} round={0.3} />
       {[0.6, -0.6].map((z) => <Box key={z} p={[2.11, 0.68, z]} s={[0.04, 0.16, 0.36]} m={lightMat} outline={false} round={0} />)}
-      {[0.62, -0.62].map((z) => <Box key={z} p={[-2.11, 0.7, z]} s={[0.04, 0.14, 0.3]} m={tailMat} outline={false} round={0} />)}
+      {[0.62, -0.62].map((z) => <Box key={z} p={[-2.11, 0.7, z]} s={[0.04, 0.14, 0.3]} m={tail} outline={false} round={0} />)}
       {[[1.35, 0.92], [1.35, -0.92], [-1.35, 0.92], [-1.35, -0.92]].map(([x, z], i) => (
         <Wheel key={i} position={[x, 0.38, z]} r={0.38} w={0.26} spin={spin} />
       ))}

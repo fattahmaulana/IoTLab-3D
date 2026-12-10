@@ -102,7 +102,7 @@ export function PropertiesPanel() {
     return (
       <div className="space-y-4 p-4">
         <div>
-          <p className="text-sm font-semibold">Kabel</p>
+          <p className="font-serif text-2xl leading-tight">Kabel</p>
           <p className="mt-1 text-xs text-muted-foreground">{name(w.from)} ↔ {name(w.to)}</p>
         </div>
         <fieldset>
@@ -130,7 +130,7 @@ export function PropertiesPanel() {
       <div className="flex items-start gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground">{Icon && <Icon className="h-5 w-5" />}</span>
         <div>
-          <p className="text-sm font-semibold">{labels[comp.id]}</p>
+          <p className="font-serif text-2xl leading-tight">{labels[comp.id]}</p>
           <p className="text-xs text-muted-foreground">{def.description}</p>
         </div>
       </div>

@@ -195,7 +195,8 @@ function loop() {
     steps: [
       'Muat template "Palang Pintu Otomatis" atau rangkai sendiri: ultrasonik (Trig D5, Echo D18), servo (sinyal D13).',
       'Tekan Jalankan, lalu tunggu mobil datang di jalan.',
-      'Amati: gelombang sensor mengenai mobil, palang terbuka, lampu hijau menyala, lalu palang menutup setelah mobil lewat.',
+      'Amati: mobil mendekat, pancaran sensor mengenai mobil (biru), palang terangkat, mobil melambat lalu lewat, dan palang turun 2 detik setelah mobil tak terdeteksi.',
+      'Coba ubah TAHAN menjadi 300: palang turun terlalu cepat dan hampir mengenai mobil. Itulah gunanya waktu tahan.',
     ],
     why: [
       'Sensor ultrasonik mengirim bunyi yang tak terdengar lalu mengukur waktu pantulannya. Jarak = waktu × kecepatan suara ÷ 2.',
@@ -213,7 +214,7 @@ function loop() {
     goal: 'Robot maju, lalu mundur/berbelok saat ada halangan.',
     steps: [
       'Muat template "Mobil Robot Penghindar".',
-      'Tekan Jalankan: kotak penghalang bergerak di depan sensor.',
+      'Tekan Jalankan: robot di arena mulai berjalan dan menghindari dinding serta kotak.',
       'Ubah jarak aman (angka 25) atau lama belok, lihat pengaruhnya.',
     ],
     why: [

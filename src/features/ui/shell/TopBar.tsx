@@ -26,8 +26,8 @@ export function TopBar({ onToggleLeft, onToggleRight, compact }: { onToggleLeft(
         <Tip label={t('top.toggleLeft')}><Button variant="ghost" size="iconSm" onClick={onToggleLeft} aria-label={t('top.toggleLeft')}><PanelLeft /></Button></Tip>
       )}
       <div className="flex items-center gap-2 pr-1">
-        <span className="grid h-7 w-7 place-items-center rounded-lg bg-primary text-[11px] font-extrabold text-primary-foreground" aria-hidden>IoT</span>
-        <span className="hidden text-sm font-bold tracking-tight lg:inline">{t('app.name')}</span>
+        <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden><path d="M12 2.5 21 7.5v9L12 21.5 3 16.5v-9z" fill="var(--accent-blue)" /><path d="M12 12 21 7.5M12 12v9.5M12 12 3 7.5" stroke="#fff" strokeOpacity=".55" strokeWidth="1" fill="none" /></svg>
+        <span className="hidden font-serif text-[22px] leading-none tracking-tight lg:inline">{t('app.name')}</span>
       </div>
       <label className="hidden min-w-0 md:block">
         <span className="sr-only">{t('top.projectName')}</span>

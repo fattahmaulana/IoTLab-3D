@@ -87,7 +87,7 @@ describe('Template berjalan', () => {
     expect(serial.join('')).toMatch(/Merah/);
   });
 
-  it('Palang pintu: buka saat mobil dekat, tutup saat jauh', async () => {
+  it('Palang pintu: buka saat mobil dekat, tetap terbuka sampai mobil lewat, lalu tutup', async () => {
     const { s } = start('gate', { us1: { distance: 200 } });
     await sleep(300);
     expect(s.result.states.sv1.angle).toBe(0);
@@ -99,7 +99,9 @@ describe('Template berjalan', () => {
     expect(s.result.states.ledH.on).toBe(true);
     expect(s.result.states.ledM.on).toBe(false);
     s.setInput('us1', { distance: 250 });
-    await sleep(900);
+    await sleep(200); // kecepatan 4x: ±0,8 detik simulasi
+    expect(s.result.states.sv1.angle).toBe(90); // masih menunggu mobil lewat (tahan 2 detik)
+    await sleep(800);
     expect(s.result.states.sv1.angle).toBe(0);
   });
 

@@ -49,7 +49,7 @@ function Detail({ id, onBack }: { id: string; onBack(): void }) {
       <Button size="sm" variant="ghost" onClick={onBack}><ArrowLeft /> Semua misi</Button>
       <div>
         <div className="mb-1 flex items-center gap-2"><Badge variant={LEVEL_TONE[m.level]}>{m.level}</Badge><span className="text-xs text-muted-foreground">+{m.points} poin</span></div>
-        <h3 className="font-semibold">{m.title}</h3>
+        <h3 className="text-2xl leading-tight">{m.title}</h3>
         <p className="text-sm text-muted-foreground">{m.goal}</p>
       </div>
       {done ? (
@@ -88,7 +88,7 @@ export function MissionsPanel() {
           <Stats />
           {(['Pemula', 'Menengah', 'Mahir'] as Level[]).map((lvl) => (
             <section key={lvl}>
-              <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{lvl}</h3>
+              <h3 className="label-mono mb-1.5 text-muted-foreground">{lvl}</h3>
               <ul className="space-y-1.5">
                 {missions.filter((m) => m.level === lvl).map((m) => (
                   <li key={m.id}>

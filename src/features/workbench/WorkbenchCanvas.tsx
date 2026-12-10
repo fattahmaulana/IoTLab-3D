@@ -92,17 +92,17 @@ function Table({ dark, onClick }: { dark: boolean; onClick(p: THREE.Vector3): vo
       >
         <boxGeometry args={[240, 1.2, 240]} />
         {/* Tanpa pencahayaan: warna meja rata persis seperti ilustrasi, tidak jadi abu-abu karena lampu. */}
-        <meshBasicMaterial color={dark ? '#0a0a0a' : '#fafafa'} toneMapped={false} />
+        <meshBasicMaterial color={dark ? '#0a0a0a' : '#f4f4f2'} toneMapped={false} />
       </mesh>
       <Grid
         position={[0, 0.006, 0]}
         args={[82, 54]}
         cellSize={1}
         cellThickness={0.6}
-        cellColor={dark ? '#191919' : '#e8e8e8'}
+        cellColor={dark ? '#191919' : '#e2e2df'}
         sectionSize={5}
         sectionThickness={1}
-        sectionColor={dark ? '#262626' : '#d6d6d6'}
+        sectionColor={dark ? '#262626' : '#d0d0cc'}
         fadeDistance={110}
         fadeStrength={1.2}
       />
@@ -111,7 +111,7 @@ function Table({ dark, onClick }: { dark: boolean; onClick(p: THREE.Vector3): vo
 }
 
 const previewTarget = new THREE.Vector3();
-const ghostMat = new THREE.MeshBasicMaterial({ color: '#f59e0b', transparent: true, opacity: 0.35, depthWrite: false });
+const ghostMat = new THREE.MeshBasicMaterial({ color: '#3d4bff', transparent: true, opacity: 0.35, depthWrite: false });
 const ghostGeo = new THREE.BoxGeometry(1, 1, 1);
 
 /** Bayangan komponen yang akan ditaruh, mengikuti kursor di meja. */
@@ -127,7 +127,7 @@ function PlacingGhost() {
 function WirePreview({ start }: { start: THREE.Vector3 | null }) {
   const line = useMemo(() => {
     const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
-    return new THREE.Line(g, new THREE.LineDashedMaterial({ color: '#f59e0b', dashSize: 0.3, gapSize: 0.2, toneMapped: false }));
+    return new THREE.Line(g, new THREE.LineDashedMaterial({ color: '#3d4bff', dashSize: 0.3, gapSize: 0.2, toneMapped: false }));
   }, []);
   useEffect(() => () => line.geometry.dispose(), [line]);
   useFrame(() => {
@@ -169,7 +169,7 @@ function Scene({ callouts }: { callouts: boolean }) {
 
   return (
     <>
-      <color attach="background" args={[dark ? '#0a0a0a' : '#fafafa']} />
+      <color attach="background" args={[dark ? '#0a0a0a' : '#f4f4f2']} />
       <SceneLights quality={quality} contact={false} />
       <IllustrationStyle quality={quality} />
       <Table
@@ -363,7 +363,7 @@ export function WorkbenchCanvas() {
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div className="rounded-xl border bg-background/90 px-5 py-4 text-center shadow-sm backdrop-blur">
             <MousePointerClick className="mx-auto mb-2 h-6 w-6 text-primary" />
-            <p className="text-sm font-semibold">Meja masih kosong</p>
+            <p className="font-serif text-3xl">Meja masih kosong</p>
             <p className="text-xs text-muted-foreground">Klik atau seret komponen dari panel kiri, atau pilih template.</p>
           </div>
         </div>

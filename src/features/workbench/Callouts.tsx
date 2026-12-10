@@ -25,7 +25,8 @@ function boardPins(c: PlacedComponent, comps: PlacedComponent[], pinNet: Record<
   return [...labels].join(', ');
 }
 
-const COLORS = ['#f5a623', '#3b82f6', '#22c55e', '#ef4444', '#a855f7', '#14b8a6'];
+const ACCENT = '#3d4bff';
+const LINE = '#8a8f98';
 const MAX = 6; // lebih dari ini label saling menumpuk dan justru membingungkan
 
 /** Label pil bertitik warna yang menunjuk komponen (gaya buku panduan); yang dipilih membuka kartu penjelasan. */
@@ -55,7 +56,6 @@ export function Callouts({ comps }: { comps: PlacedComponent[] }) {
       {items.map(({ cs, pins }, i) => {
         const c = cs.find((m) => m.id === sel) ?? cs[0];
         const def = getPart(c.type)!;
-        const color = COLORS[i % COLORS.length];
         const [gx, gz] = mid(cs);
         const ox = gx - cx, oz = gz - cz;
         const len = Math.hypot(ox, oz);
@@ -64,13 +64,14 @@ export function Callouts({ comps }: { comps: PlacedComponent[] }) {
         const name = c.type === 'led' && cs.length === 1 ? `LED ${LED_COLORS[String(c.props.color ?? 'red')]?.label ?? ''}` : def.name;
         const title = cs.length > 1 ? `${cs.length}× ${def.name}` : name;
         const open = cs.some((m) => m.id === sel);
+        const color = open ? ACCENT : LINE;
         return (
           <group key={c.id}>
             {cs.map((m) => {
               const anchor: [number, number, number] = [m.x, def.size[1] + 0.1, m.z];
               return (
                 <group key={m.id}>
-                  <Line points={[anchor, label]} color={color} lineWidth={1.4} dashed dashSize={0.14} gapSize={0.12} />
+                  <Line points={[anchor, label]} color={color} lineWidth={1} dashed dashSize={0.12} gapSize={0.1} />
                   <mesh position={anchor} userData={{ noOutline: true }} raycast={() => null}>
                     <sphereGeometry args={[0.09, 12, 8]} />
                     <meshBasicMaterial color={color} toneMapped={false} />
@@ -80,18 +81,19 @@ export function Callouts({ comps }: { comps: PlacedComponent[] }) {
             })}
             <Html position={label} center pointerEvents="none" zIndexRange={[open ? 12 : 10, 0]}>
               {open ? (
-                <div className="w-[230px] rounded-xl border bg-card/95 p-3 text-card-foreground shadow-[0_10px_30px_-12px_rgba(0,0,0,0.45)] backdrop-blur" data-testid="callout-card">
-                  <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em]">
-                    <span className="h-2 w-2 rounded-full" style={{ background: color }} />
-                    {title}
+                <div className="w-[240px] rounded-md border bg-card/95 p-3 text-card-foreground shadow-[0_10px_30px_-14px_rgba(0,0,0,0.4)] backdrop-blur" data-testid="callout-card">
+                  <p className="label-mono flex items-center gap-1.5 text-muted-foreground">
+                    <span className="h-2 w-2" style={{ background: color }} />
+                    {c.type.toUpperCase()}
                   </p>
-                  <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">{def.description}</p>
-                  {pins.length > 0 && <p className="mt-1.5 font-mono text-[10px] text-foreground/80">↳ {pins.join('; ')}</p>}
+                  <p className="mt-1 font-serif text-xl leading-tight">{title}</p>
+                  <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">{def.description}</p>
+                  {pins.length > 0 && <p className="label-mono mt-2 text-foreground/80">{pins.join(' · ')}</p>}
                 </div>
               ) : (
-                <div className="flex w-max items-center gap-1.5 rounded-full border bg-card/95 py-1 pl-2 pr-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-card-foreground shadow-[0_4px_14px_-6px_rgba(0,0,0,0.35)] backdrop-blur">
-                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: color }} />
-                  {title}
+                <div className="label-mono flex w-max items-center gap-1.5 rounded-sm bg-card/85 px-1.5 py-0.5 text-card-foreground backdrop-blur">
+                  <span className="h-1.5 w-1.5" style={{ background: color }} />
+                  {title}{pins.length > 0 && <span className="text-muted-foreground"> · {pins[0].split(', ').slice(0, 2).join(', ')}</span>}
                 </div>
               )}
             </Html>

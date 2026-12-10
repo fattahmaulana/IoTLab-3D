@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Quality } from '@/features/ui/store';
 import { OUTLINE, outlineGeo } from './parts/shared';
+import { sky } from './parts/scene';
 
 const SKIP_GEO = new Set(['PlaneGeometry', 'ShapeGeometry', 'RingGeometry', 'CircleGeometry']);
 const sphere = new THREE.Sphere();
@@ -52,11 +53,24 @@ export function IllustrationStyle({ quality }: { quality: Quality }) {
 /** Pencahayaan key + fill, environment map prosedural (tanpa unduhan), bayangan lembut. */
 export function SceneLights({ quality, shadowScale = 80, contact = true }: { quality: Quality; shadowScale?: number; contact?: boolean }) {
   const shadows = quality === 'high';
+  const hemi = useRef<THREE.HemisphereLight>(null);
+  const key = useRef<THREE.DirectionalLight>(null);
+  const night = useRef(0);
+  // Siang & malam: bila ada properti matahari, cahaya adegan ikut meredup (malam kebiruan) sehingga LED tampak jelas.
+  useFrame(({ scene }, dt) => {
+    const want = sky.daylight === null ? 0 : 1 - sky.daylight;
+    night.current += (want - night.current) * Math.min(1, dt * 4);
+    const n = night.current;
+    if (hemi.current) { hemi.current.intensity = 0.85 * (1 - 0.75 * n); hemi.current.color.setRGB(1 - 0.35 * n, 1 - 0.25 * n, 1); }
+    if (key.current) key.current.intensity = 1.6 * (1 - 0.85 * n);
+    scene.environmentIntensity = 1 - 0.7 * n;
+  });
   return (
     <>
       {/* Gaya ilustrasi isometrik: cahaya netral dari atas-depan → atas paling terang, sisi kiri sedang, sisi kanan paling gelap. */}
-      <hemisphereLight args={['#ffffff', '#8c8c8c', 0.85]} />
+      <hemisphereLight ref={hemi} args={['#ffffff', '#8c8c8c', 0.85]} />
       <directionalLight
+        ref={key}
         position={[-4, 30, 16]}
         intensity={1.6}
         castShadow={shadows}

@@ -102,9 +102,9 @@ const Handle = () => <PanelResizeHandle className="mx-0.5 my-6 w-1 rounded-full 
 /** Kartu bento: tiap panel jadi kotak membulat terpisah dengan jarak di antaranya. */
 const Bento = ({ children, glow }: { children: React.ReactNode; glow?: boolean }) =>
   glow ? (
-    <div className="glow-ring h-full"><div className="glow-ring-edge"><div className="h-full overflow-hidden rounded-[calc(1rem-1.5px)] bg-card">{children}</div></div></div>
+    <div className="glow-ring h-full"><div className="glow-ring-edge"><div className="h-full overflow-hidden rounded-[calc(0.75rem-1.5px)] bg-card">{children}</div></div></div>
   ) : (
-    <div className="h-full overflow-hidden rounded-2xl border bg-card">{children}</div>
+    <div className="h-full overflow-hidden rounded-xl border bg-card">{children}</div>
   );
 
 export default function App() {

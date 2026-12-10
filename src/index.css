@@ -1,7 +1,9 @@
-@import '@fontsource/lexend/latin-400.css';
-@import '@fontsource/lexend/latin-500.css';
-@import '@fontsource/lexend/latin-600.css';
-@import '@fontsource/lexend/latin-700.css';
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/inter/latin-700.css';
+@import '@fontsource/instrument-serif/latin-400.css';
+@import '@fontsource/instrument-serif/latin-400-italic.css';
 @import '@fontsource/jetbrains-mono/latin-400.css';
 @import '@fontsource/jetbrains-mono/latin-600.css';
 
@@ -35,8 +37,9 @@
     --border: 0 0% 88%;
     --input: 0 0% 82%;
     --ring: 0 0% 7%;
-    --radius: 0.6rem;
-    --canvas-bg: #fafafa;
+    --radius: 0.45rem;
+    --canvas-bg: #f5f5f4;
+    --accent-blue: #3d4bff;
     color-scheme: light;
   }
   .dark {
@@ -64,6 +67,7 @@
     --input: 0 0% 18%;
     --ring: 0 0% 96%;
     --canvas-bg: #080808;
+    --accent-blue: #5b67ff;
     color-scheme: dark;
   }
   * {
@@ -76,7 +80,14 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
     overscroll-behavior: none;
+  }
+  /* Gaya editorial: judul serif tipis berjarak rapat, label mono huruf besar berjarak lebar. */
+  h1, h2, h3, .font-serif {
+    font-family: theme('fontFamily.serif');
+    font-weight: 400;
+    letter-spacing: -0.015em;
   }
   :focus-visible {
     @apply outline-none ring-2 ring-ring ring-offset-1 ring-offset-background;
@@ -111,7 +122,7 @@
 .glow-ring {
   position: relative;
   isolation: isolate;
-  border-radius: 1rem;
+  border-radius: 0.75rem;
 }
 .glow-ring::after {
   content: '';
@@ -161,4 +172,12 @@
   .glow-ring-edge::before {
     animation: none;
   }
+}
+
+/* Label teknis bergaya cetak biru: mono, huruf besar, jarak lebar (mis. "BLOCKS", "V14 · LIVE"). */
+.label-mono {
+  font-family: theme('fontFamily.mono');
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
 }

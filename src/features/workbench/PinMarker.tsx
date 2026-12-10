@@ -19,7 +19,7 @@ const ringGeo = new THREE.TorusGeometry(0.16, 0.025, 8, 24);
 const mats = Object.fromEntries(
   Object.entries(PIN_COLORS).map(([k, c]) => [k, new THREE.MeshStandardMaterial({ color: c, roughness: 0.3, metalness: 0.1, emissive: c, emissiveIntensity: k === 'gnd' ? 0 : 0.25 })]),
 ) as Record<PinRole, THREE.MeshStandardMaterial>;
-const ringMat = new THREE.MeshBasicMaterial({ color: '#f59e0b', toneMapped: false });
+const ringMat = new THREE.MeshBasicMaterial({ color: '#3d4bff', toneMapped: false });
 
 interface Props {
   pin: PinDef;

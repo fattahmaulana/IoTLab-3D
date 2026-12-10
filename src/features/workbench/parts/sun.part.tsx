@@ -4,7 +4,7 @@ import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import type { ModelProps, PartDef } from '@/features/simulation/types';
 import { Box, Cyl, M } from './shared';
-import { clearWritten, sceneLink, writeInput } from './scene';
+import { clearWritten, sceneLink, sky, writeInput } from './scene';
 
 /** Siang & malam berganti terus; tingkat cahayanya dibaca semua sensor cahaya (LDR) di meja. */
 const DAY = 24; // detik per satu hari
@@ -19,10 +19,11 @@ function Model({ props }: ModelProps) {
   const last = useRef(0);
   const label = useRef<HTMLSpanElement>(null);
   const disc = useRef<THREE.Mesh>(null);
-  useEffect(() => () => clearWritten('light'), []);
+  useEffect(() => () => { clearWritten('light'); sky.daylight = null; }, []);
   useFrame((_, dt) => {
     if (props.paused !== 'ya') t.current += Math.min(dt, 0.05);
     const light = lightAt(t.current);
+    sky.daylight = light / 100;
     sunMat.color.copy(MOON).lerp(SUN, light / 100);
     sunMat.emissiveIntensity = (light / 100) * 1.2;
     if (disc.current) disc.current.position.y = 2.2 + (light / 100) * 0.8;

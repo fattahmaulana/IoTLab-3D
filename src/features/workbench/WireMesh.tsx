@@ -71,7 +71,7 @@ export const WireMesh = memo(function WireMesh({ wire, a, b, selected, flowing, 
         <meshStandardMaterial
           color={wire.color}
           roughness={0.45}
-          emissive={selected ? '#f59e0b' : hover ? '#555' : '#000'}
+          emissive={selected ? '#3d4bff' : hover ? '#555' : '#000'}
           emissiveIntensity={selected ? 0.8 : 0.4}
         />
       </mesh>

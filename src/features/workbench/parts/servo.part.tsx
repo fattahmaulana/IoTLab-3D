@@ -14,39 +14,82 @@ const CONN_X = 3.4;
 const ARC_SEG = 90; // 2° per segmen
 const arcGeo = new THREE.RingGeometry(1.95, 2.25, ARC_SEG, 1, 0, Math.PI).rotateX(-Math.PI / 2);
 const arcBg = new THREE.MeshBasicMaterial({ color: '#94a3b8', transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
-const arcFg = new THREE.MeshBasicMaterial({ color: '#f59e0b', transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+const arcFg = new THREE.MeshBasicMaterial({ color: '#3d4bff', transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
 const tickGeo = new THREE.PlaneGeometry(0.05, 0.38).rotateX(-Math.PI / 2);
 
-function Cable({ z, m }: { z: number; m: THREE.Material }) {
+function Cable({ z, m, from = [1.15, 0.5] }: { z: number; m: THREE.Material; from?: [number, number] }) {
   const geo = useMemo(() => {
     const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(1.15, 0.5, z * 0.4),
-      new THREE.Vector3(1.9, 0.35, z * 0.6 + 0.15),
+      new THREE.Vector3(from[0], from[1], z * 0.4),
+      new THREE.Vector3(from[0] + 0.75, Math.max(0.35, from[1] * 0.5), z * 0.6 + 0.15),
       new THREE.Vector3(2.7, 0.15, z),
       new THREE.Vector3(CONN_X - 0.35, 0.15, z),
     ]);
     return new THREE.TubeGeometry(curve, 48, 0.05, 12, false);
-  }, [z]);
+  }, [z, from[0], from[1]]); // eslint-disable-line react-hooks/exhaustive-deps
   return <mesh geometry={geo} material={m} castShadow />;
 }
 
 const stripeA = new THREE.MeshStandardMaterial({ color: '#e5484d', roughness: 0.45 });
 const stripeB = new THREE.MeshStandardMaterial({ color: '#f5f5f5', roughness: 0.45 });
-const BOOM = 5.5;
+const housing = new THREE.MeshStandardMaterial({ color: '#e6e6e3', roughness: 0.6 });
+
+/**
+ * Kecepatan putar servo di simulator (°/detik). SG90 asli ±600°/s tanpa beban; dengan palang dibuat lebih pelan
+ * agar geraknya terlihat. Dipakai juga oleh mobil di jalan supaya mobil "melihat" posisi palang yang sama.
+ */
+export const SERVO_SPEED = 240;
+/** Geometri palang parkir (koordinat lokal servo): poros mendatar di sumbu z, palang menjulur ke −x. */
+export const BOOM = { pivot: [-0.45, 0.85, -1.2] as const, length: 4.6, clearDeg: 60 };
+const FROM_PILLAR: [number, number] = [0.56, 0.9];
+
+/** Gerak servo dengan kecepatan sudut tetap (bukan lompat): sudut sekarang mengejar sudut perintah. */
+export function stepServo(cur: number, target: number, dt: number) {
+  return cur + THREE.MathUtils.clamp(target - cur, -SERVO_SPEED * dt, SERVO_SPEED * dt);
+}
 
 function Model({ state, props }: ModelProps) {
   const horn = useRef<THREE.Group>(null);
   const sector = useMemo(() => arcGeo.clone(), []);
   const label = useRef<HTMLSpanElement>(null);
-  const target = THREE.MathUtils.degToRad(Number(state.angle ?? 90) - 90);
+  const cur = useRef(Number(state.angle ?? 90));
+  const target = Number(state.angle ?? 90);
+  const barrier = props.arm === 'palang';
   useFrame((_, dt) => {
     if (!horn.current) return;
-    // Servo SG90 berputar ±0.1 s/60°; kita animasikan mendekati itu.
-    horn.current.rotation.y += (target - horn.current.rotation.y) * Math.min(1, dt * 10);
-    const deg = THREE.MathUtils.radToDeg(horn.current.rotation.y) + 90;
+    cur.current = stepServo(cur.current, target, Math.min(dt, 0.05));
+    const deg = cur.current;
+    if (barrier) horn.current.rotation.z = -THREE.MathUtils.degToRad(deg); // 0° mendatar menutup jalan, 90° tegak
+    else horn.current.rotation.y = THREE.MathUtils.degToRad(deg - 90);
     sector.setDrawRange(0, Math.round((THREE.MathUtils.clamp(deg, 0, 180) / 180) * ARC_SEG) * 6);
     if (label.current) label.current.textContent = `${Math.round(deg)}°`;
   });
+  const angleLabel = <span ref={label} className="rounded-sm bg-[#3d4bff] px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-white shadow" />;
+  if (barrier) {
+    const seg = BOOM.length / 8;
+    return (
+      <group>
+        {/* Tiang rumah palang; servo dipasang menyamping sehingga porosnya mendatar */}
+        <Box p={[0, 0.06, 0]} s={[1.5, 0.12, 1.5]} m={M.darkPlastic} round={0.3} />
+        <Box p={[0, 0.66, 0]} s={[1.1, 1.1, 1.1]} m={housing} />
+        <Box p={[-0.15, 0.85, -0.82]} s={[1.3, 0.62, 0.55]} m={M.servoBlue} />
+        <Cyl p={[BOOM.pivot[0], BOOM.pivot[1], -1.12]} r={0.2} h={0.12} m={M.white} rot={[Math.PI / 2, 0, 0]} />
+        <group ref={horn} position={[...BOOM.pivot]}>
+          <Box p={[0.35, 0, 0]} s={[0.55, 0.3, 0.26]} m={M.black} />
+          {Array.from({ length: 8 }, (_, i) => (
+            <Box key={i} p={[-0.15 - (i + 0.5) * seg, 0, 0]} s={[seg, 0.24, 0.16]} m={i % 2 ? stripeB : stripeA} round={i === 7 ? 0.3 : 0} />
+          ))}
+        </group>
+        {state.ok === true && (
+          <Html position={[0, 1.6, 0]} center pointerEvents="none" zIndexRange={[9, 0]}>{angleLabel}</Html>
+        )}
+        <Cable z={-0.254} m={brown} from={FROM_PILLAR} />
+        <Cable z={0} m={red} from={FROM_PILLAR} />
+        <Cable z={0.254} m={orange} from={FROM_PILLAR} />
+        <Box p={[CONN_X - 0.2, 0.15, 0]} s={[0.4, 0.25, 0.8]} m={M.black} />
+      </group>
+    );
+  }
   return (
     <group>
       <Box p={[0, 1.1, 0]} s={[2.3, 2.2, 1.2]} m={M.servoBlue} />
@@ -60,10 +103,6 @@ function Model({ state, props }: ModelProps) {
         <Box p={[0, 0, -0.85]} s={[0.36, 0.12, 1.7]} m={M.white} />
         <Cyl p={[0, 0, -1.7]} r={0.18} h={0.12} m={M.white} />
         {[0.5, 0.9, 1.3].map((d) => <Cyl key={d} p={[0, 0.062, -d]} r={0.05} h={0.01} m={M.darkPlastic} />)}
-        {/* Palang parkir merah-putih di sisi belakang tanduk: tertutup (0°) menjauh dari kabel servo */}
-        {props.arm === 'palang' && Array.from({ length: 6 }, (_, i) => (
-          <Box key={i} p={[0, 0.2, 0.3 + (i + 0.5) * (BOOM / 6)]} s={[0.3, 0.22, BOOM / 6]} m={i % 2 ? stripeB : stripeA} round={i === 5 ? 0.3 : 0} />
-        ))}
       </group>
       {state.ok === true && (
         <group position={[-0.55, 2.72, 0]}>
@@ -72,9 +111,7 @@ function Model({ state, props }: ModelProps) {
           {[0, 45, 90, 135, 180].map((d) => (
             <mesh key={d} geometry={tickGeo} material={arcBg} position={[Math.cos(THREE.MathUtils.degToRad(d)) * 2.45, 0, -Math.sin(THREE.MathUtils.degToRad(d)) * 2.45]} rotation={[0, THREE.MathUtils.degToRad(d) - Math.PI / 2, 0]} userData={{ noOutline: true }} raycast={() => null} />
           ))}
-          <Html position={[0, 0.2, 0.55]} center pointerEvents="none" zIndexRange={[9, 0]}>
-            <span ref={label} className="rounded-md bg-amber-500 px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-black shadow" />
-          </Html>
+          <Html position={[0, 0.2, 0.55]} center pointerEvents="none" zIndexRange={[9, 0]}>{angleLabel}</Html>
         </group>
       )}
       <Cable z={-0.254} m={brown} />
@@ -98,7 +135,7 @@ const servo: PartDef = {
   ],
   size: [4.2, 3, 3.6],
   defaultProps: { arm: 'tanduk' },
-  controls: [{ key: 'arm', label: 'Lengan', kind: 'select', options: [{ value: 'tanduk', label: 'Tanduk bawaan' }, { value: 'palang', label: 'Palang parkir' }] }],
+  controls: [{ key: 'arm', label: 'Lengan', kind: 'select', options: [{ value: 'tanduk', label: 'Tanduk bawaan' }, { value: 'palang', label: 'Palang parkir (poros mendatar)' }] }],
   evaluate: (c) => {
     const sig = c.net('SIG');
     const signal = sig?.servo ?? null;

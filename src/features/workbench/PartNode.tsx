@@ -9,7 +9,7 @@ import { camRig } from './CameraRig';
 
 const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const boxGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
-const selMat = new THREE.LineBasicMaterial({ color: '#f59e0b', toneMapped: false });
+const selMat = new THREE.LineBasicMaterial({ color: '#3d4bff', toneMapped: false });
 // Bayangan lembut (blur) di bawah komponen: tekstur kotak kabur, jauh lebih ringan dari bayangan real-time.
 const shadowTex = (() => {
   if (typeof document === 'undefined') return null;
@@ -104,7 +104,7 @@ export const PartNode = memo(function PartNode({ comp, def, state, props, select
         onPointerOver={(e) => { e.stopPropagation(); setHover(true); document.body.style.cursor = 'grab'; }}
         onPointerOut={() => { setHover(false); document.body.style.cursor = ''; }}
       >
-        <def.Model props={props} state={state} selected={selected} interact={interact} />
+        <def.Model id={comp.id} props={props} state={state} selected={selected} interact={interact} />
         {def.pinPicker && <PinPicker comp={comp} def={def} wireStart={wireStart} onPick={onPin} />}
       </group>
       {(selected || hover) && (
@@ -122,7 +122,7 @@ export const PartNode = memo(function PartNode({ comp, def, state, props, select
 const pickGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const pickMat = new THREE.MeshBasicMaterial({ visible: false });
 const dotGeo = new THREE.SphereGeometry(0.09, 16, 12);
-const dotMat = new THREE.MeshBasicMaterial({ color: '#f59e0b', toneMapped: false });
+const dotMat = new THREE.MeshBasicMaterial({ color: '#3d4bff', toneMapped: false });
 
 /** Pemilih lubang untuk komponen berpin rapat (breadboard): satu bidang tak terlihat, lubang terdekat disorot. */
 function PinPicker({ comp, def, wireStart, onPick }: { comp: PlacedComponent; def: PartDef; wireStart: string | null; onPick(key: string): void }) {

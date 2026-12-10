@@ -98,6 +98,8 @@ export interface Evaluation {
 }
 
 export interface ModelProps {
+  /** Id komponen di proyek (mis. untuk properti skenario yang mengisi sensor ini). */
+  id?: string;
   props: Props;
   state: Record<string, unknown>;
   selected: boolean;

@@ -148,15 +148,17 @@ await test('Template 4: Palang pintu otomatis end-to-end (breadboard, kode, serv
   await page.close();
 });
 
-await test('Template 5: Robot penghindar + kotak penghalang bergerak', async () => {
+await test('Template 5: Robot penghindar di arena (motor ikut L298N, sensor di robot)', async () => {
   const page = await newPage();
   await loadTemplate(page, 'robot');
   await setSpeed(page, 2);
   await run(page);
-  const s = await sample(page, 20000, 100);
-  assert(s.some((x) => x.drv.a > 0 && x.drv.b > 0), 'robot tidak pernah maju');
-  assert(s.some((x) => x.drv.a < 0 || x.drv.b < 0), 'robot tidak pernah menghindar (mundur/belok) saat kotak lewat');
-  await page.screenshot({ path: `${SHOTS}/t5-robot-box.png` });
+  await page.waitForFunction(() => { const d = window.__IOTLAB__.sim.getState().result.states.drv; return d && d.a > 0 && d.b > 0; }, null, { timeout: 15000 })
+    .catch(() => { throw new Error('robot tidak pernah maju'); });
+  // Robot berjalan sampai sensornya melihat dinding/kotak < 25 cm, lalu mundur/belok.
+  await page.waitForFunction(() => { const d = window.__IOTLAB__.sim.getState().result.states.drv; return d && (d.a < 0 || d.b < 0); }, null, { timeout: 120000 })
+    .catch(() => { throw new Error('robot tidak pernah menghindar (mundur/belok)'); });
+  await page.screenshot({ path: `${SHOTS}/t5-robot-arena.png` });
   await page.close();
 });
 

@@ -29,7 +29,7 @@ export function StatusBar() {
   const warns = diags.length - errors;
 
   return (
-    <footer className="flex h-8 shrink-0 items-center gap-3 border-t bg-card px-3 text-[11px] text-muted-foreground" aria-label="Status">
+    <footer className="flex h-8 shrink-0 items-center gap-3 border-t bg-card px-3 font-mono text-[10.5px] uppercase tracking-[0.08em] text-muted-foreground" aria-label="Status">
       <span className="flex items-center gap-1.5 font-medium text-foreground" role="status" data-testid="sim-status" data-status={status}>
         <span className={cn('h-2 w-2 rounded-full', DOT[status])} />{t(`status.${status}`)}
       </span>

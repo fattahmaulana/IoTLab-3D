@@ -141,23 +141,29 @@ function loop() {
     id: 'gate',
     title: 'Palang Pintu Otomatis',
     level: 'Mahir',
-    description: 'Sensor ultrasonik mendeteksi mobil, servo membuka palang, lampu hijau menyala.',
+    description: 'Mobil mendekat → sensor ultrasonik mendeteksinya → servo mengangkat palang dan lampu hijau menyala → palang turun setelah mobil lewat.',
     project: build('Palang Pintu Otomatis', [
       c('esp', 'esp32', 0, 0), board(), c('road1', 'road', 2, 9, 0, { mode: 'palang' }),
-      // Sensor menghadap jalan tepat di garis henti; servo di seberang jalan, palangnya melintang saat tertutup.
-      c('us1', 'ultrasonic', 2.7, 5.4, 2, { distance: 150 }), c('sv1', 'servo', 2.4, 12.8, 3, { arm: 'palang' }),
+      // Sensor di tepi jalan ±4 cm sebelum palang, menghadap jalan: mobil terdeteksi saat mendekat.
+      // Tiang palang tepat di sisi jalan; palangnya melintang menutup jalan saat 0°.
+      c('us1', 'ultrasonic', -0.5, 5.4, 2, { distance: 150 }), c('sv1', 'servo', 4.25, 6.5, 1, { arm: 'palang' }),
       ...gateLeds.flatMap((x) => x.comps),
     ], [
       ['us1:VCC', 'esp:VIN'], ['us1:GND', 'esp:GND'], ['us1:TRIG', 'esp:G5'], ['us1:ECHO', 'esp:G18'],
       ['sv1:VCC', 'esp:VIN'], ['sv1:GND', 'esp:GND2'], ['sv1:SIG', 'esp:G13'],
       ...gateLeds.flatMap((x) => x.links),
     ], `
-// Palang parkir: buka jika ada mobil < 30 cm
+// Palang parkir otomatis
+// Sensor di tepi jalan (sebelum palang) mendeteksi mobil yang MENDEKAT,
+// palang terangkat lebih dulu, lalu tetap terbuka sampai mobil benar-benar lewat.
 const TRIG = 5;
 const ECHO = 18;
 const MERAH = 25;
 const HIJAU = 26;
+const BATAS = 30;     // cm: ada mobil di depan sensor
+const TAHAN = 2000;   // ms: tunggu mobil lewat sebelum palang turun
 let palang = new Servo();
+let terakhirAda = -TAHAN;
 
 function setup() {
   pinMode(MERAH, OUTPUT);
@@ -168,25 +174,25 @@ function setup() {
 }
 
 function buka() {
-  palang.write(90);
+  palang.write(90);          // palang tegak
   digitalWrite(HIJAU, HIGH);
   digitalWrite(MERAH, LOW);
 }
 
 function tutup() {
-  palang.write(0);
+  palang.write(0);           // palang mendatar menutup jalan
   digitalWrite(HIJAU, LOW);
   digitalWrite(MERAH, HIGH);
 }
 
 function loop() {
   let jarak = ultrasonicCm(TRIG, ECHO);
-  Serial.println("Jarak: " + jarak + " cm");
-  if (jarak > 0 && jarak < 30) {
+  if (jarak > 0 && jarak < BATAS) {
+    if (millis() - terakhirAda > TAHAN) Serial.println("Mobil datang (" + jarak + " cm): buka palang");
+    terakhirAda = millis();
     buka();
-    delay(1500); // beri waktu mobil lewat
-  } else {
-    tutup();
+  } else if (millis() - terakhirAda > TAHAN) {
+    tutup();                 // sudah 2 detik tanpa mobil: aman ditutup
   }
   delay(100);
 }
@@ -196,10 +202,11 @@ function loop() {
     id: 'robot',
     title: 'Mobil Robot Penghindar',
     level: 'Mahir',
-    description: 'Robot maju terus; jika ada halangan dekat, mundur lalu belok.',
+    description: 'Robot di arena maju terus; jika sensor melihat halangan < 25 cm, ia mundur lalu belok. Motor mengikuti driver L298N.',
     project: build('Robot Penghindar', [
       c('esp', 'esp32', 0, 0), c('us1', 'ultrasonic', -2, -7, 0, { distance: 150 }), c('drv', 'l298n', 2, 8.5, 2),
-      c('box1', 'box', -2, -13, 0, { move: 'bolak' }),
+      // Robot mobil miniatur di arena: motornya mengikuti L298N, sensornya mengisi jarak HC-SR04.
+      c('arena1', 'arena', 20, 1),
     ], [
       ['us1:VCC', 'esp:VIN'], ['us1:GND', 'esp:GND'], ['us1:TRIG', 'esp:G5'], ['us1:ECHO', 'esp:G18'],
       ['drv:GND', 'esp:GND2'], ['drv:IN1', 'esp:G27'], ['drv:IN2', 'esp:G26'], ['drv:IN3', 'esp:G25'], ['drv:IN4', 'esp:G33'],
