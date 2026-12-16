@@ -2,6 +2,21 @@
 
 Platform belajar IoT 3D untuk siswa SMP/SMA (12–18 tahun). Siswa merangkai komponen dengan kabel di meja 3D, menulis kode gaya Arduino, menjalankan simulasi, lalu melihat hasilnya menggerakkan skenario langsung di meja (mobil di palang parkir dan lampu lalu lintas, kotak penghalang, siang & malam).
 
+**Coba langsung: [iotlab-3d.fattahmaulana51.workers.dev](https://iotlab-3d.fattahmaulana51.workers.dev/)**
+
+![IoTLab 3D: misi Bikin LED berkedip, ESP32 dan breadboard di meja 3D dengan editor kode gaya Arduino](docs/screenshots/01-hero-led-berkedip.svg)
+
+## Tampilan
+
+| Palang pintu otomatis | Lampu lalu lintas |
+|---|---|
+| ![Mobil berhenti di depan palang parkir yang terangkat 90 derajat, sensor ultrasonik dan servo terlihat](docs/screenshots/02-palang-pintu-otomatis.svg) | ![Tiga LED merah, kuning, hijau di breadboard dan mobil di jalan 3D](docs/screenshots/03-lampu-lalu-lintas.svg) |
+| Mobil terdeteksi sensor ultrasonik, palang servo terangkat, LED hijau menyala. | LED merah/kuning/hijau bergantian, mobil patuh berhenti dan jalan. |
+
+**Robot penghindar**: robot membaca jarak dengan HC-SR04 lalu mundur dan berbelok menghindari kotak di arena skala 1:5, dengan pustaka komponen di panel kiri.
+
+![Arena robot skala 1:5 dengan kerucut pancaran sensor ultrasonik, kotak penghalang, dan panel komponen](docs/screenshots/04-robot-penghindar-komponen.svg)
+
 Semua model 3D dibuat prosedural dengan kode (Three.js). Tidak ada aset berhak cipta, tidak ada CDN saat runtime; font Inter dan JetBrains Mono (subset latin) ikut di-bundle.
 
 ## Instal & jalankan
@@ -21,11 +36,16 @@ npm run dev          # http://localhost:5173
 
 `dist-single/index.html` bisa dibuka langsung dari disk (dobel-klik) atau dibagikan sebagai satu berkas.
 
-## Hosting di Vercel
+## Hosting di Cloudflare
 
-1. Push repo ke GitHub, lalu di Vercel pilih **Add New → Project** dan impor repo ini.
-2. Framework preset: **Vite** (terdeteksi otomatis). Build command `npm run build`, output directory `dist`.
-3. Deploy. Tidak perlu variabel lingkungan atau server: semuanya statis. `.npmrc` sudah mengatur `legacy-peer-deps`.
+Situs live: [iotlab-3d.fattahmaulana51.workers.dev](https://iotlab-3d.fattahmaulana51.workers.dev/)
+
+1. Push repo ke GitHub, lalu di Cloudflare pilih **Workers & Pages → Create** dan hubungkan repo ini.
+2. Build command `npm run build`, deploy command `npx wrangler deploy`.
+3. File `wrangler.jsonc` di root repo mengatur static assets ke folder `dist` dengan `not_found_handling: single-page-application`, jadi tidak perlu konfigurasi tambahan. Deploy tidak perlu variabel lingkungan atau server: semuanya statis. `.npmrc` sudah mengatur `legacy-peer-deps`.
+4. Setiap push ke `main` memicu build dan deploy ulang otomatis.
+
+Catatan: jangan hapus `wrangler.jsonc`. Tanpa file itu Wrangler mencoba konfigurasi otomatis yang butuh Vite >= 6.0.0, sedangkan proyek ini memakai Vite 5.4.21, dan deploy akan gagal.
 
 ## Fitur singkat
 
